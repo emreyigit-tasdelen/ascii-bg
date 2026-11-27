@@ -11,6 +11,8 @@ struct Uniforms {
     b: [f32; 4],
     c: [f32; 4],
     table: [[u32; 4]; 16],
+    ov_p: [[f32; 4]; 2],
+    ov_t: [[u32; 4]; 4],
 }
 
 pub struct AsciiPass {
@@ -59,6 +61,8 @@ impl AsciiPass {
             b: [grid.0 as f32, grid.1 as f32, 0.0, 0.0],
             c: [atlas::COLS as f32, atlas.glyph_w as f32, atlas.glyph_h as f32, 8.0],
             table,
+            ov_p: [[0.0; 4]; 2],
+            ov_t: [[0; 4]; 4],
         };
         let ub = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("ascii_ub"),
@@ -75,6 +79,18 @@ impl AsciiPass {
             ],
         });
         Self { pipeline, ub, bg, base }
+    }
+
+    /// Yer paylaşımı metni (en çok 32 ASCII bayt) hücre (col,row)'dan başlar; alpha 0 = kapalı.
+    pub fn set_text(&mut self, slot: usize, col: i32, row: i32, alpha: f32, text: &[u8]) {
+        let n = text.len().min(32);
+        let mut bytes = [0u8; 32];
+        bytes[..n].copy_from_slice(&text[..n]);
+        self.base.ov_p[slot] = [col as f32, row as f32, n as f32, alpha];
+        for k in 0..8 {
+            let w = u32::from_le_bytes([bytes[k * 4], bytes[k * 4 + 1], bytes[k * 4 + 2], bytes[k * 4 + 3]]);
+            self.base.ov_t[slot * 2 + k / 4][k % 4] = w;
+        }
     }
 
     pub fn encode(

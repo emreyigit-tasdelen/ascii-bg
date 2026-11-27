@@ -79,12 +79,15 @@ pub fn grid_for(w: u32, h: u32, cell: (u32, u32)) -> (u32, u32) {
     (w.div_ceil(cell.0).max(1), h.div_ceil(cell.1).max(1))
 }
 
+const SIGNATURE: &str = "github.com/emreyigit-tasdelen";
+
 struct WinRender {
     ws: surface::WindowSurface,
     scene: scene_pass::ScenePass,
     ascii: ascii_pass::AsciiPass,
     post: post::Post,
     size: (u32, u32),
+    grid: (u32, u32),
     scale: f32,
 }
 
@@ -104,6 +107,8 @@ pub struct WinDesc {
     pub w: u32,
     pub h: u32,
     pub scale: f32,
+    /// İmza bu pencerenin sağ altına çizilsin mi?
+    pub sig: bool,
 }
 
 impl Renderer {
@@ -133,7 +138,7 @@ impl Renderer {
         let fmt = ws.config.format;
         let post = post::Post::new(&self.gpu.device, fmt, (d.w, d.h), self.fx.0, self.fx.1, 2.0 * d.scale);
         let ascii = ascii_pass::AsciiPass::new(&self.gpu.device, fmt, &scene.view, &atlas, (d.w, d.h), cell, grid);
-        Ok(WinRender { ws, scene, ascii, post, size: (d.w, d.h), scale: d.scale })
+        Ok(WinRender { ws, scene, ascii, post, size: (d.w, d.h), grid, scale: d.scale })
     }
 
     /// Verilen pencere setini çizer; artık olmayanları (yüzeyleriyle) bırakır.
@@ -163,6 +168,13 @@ impl Renderer {
                 }
             };
             let mut enc = self.gpu.device.create_command_encoder(&Default::default());
+            if d.sig {
+                let g = w.grid;
+                let n = SIGNATURE.len() as i32;
+                w.ascii.set_text(0, g.0 as i32 - n - 1, g.1 as i32 - 2, 0.35, SIGNATURE.as_bytes());
+            } else {
+                w.ascii.set_text(0, 0, 0, 0.0, b"");
+            }
             w.scene.encode(&self.gpu.queue, &mut enc, t, self.seed);
             w.ascii.encode(&self.gpu.queue, &mut enc, &w.post.cur_view, t, self.seed);
             w.post.encode(&mut enc, &frame.texture);

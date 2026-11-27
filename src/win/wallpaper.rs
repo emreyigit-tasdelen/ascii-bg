@@ -351,12 +351,19 @@ fn render_frame() {
         st.timer_on = false;
         return;
     }
+    // İmza: sağ-alttaki monitörde (en büyük sağ kenar, sonra en büyük alt kenar).
+    let sig_hwnd = st
+        .wins
+        .iter()
+        .max_by_key(|w| (w.rect.0 + w.rect.2, w.rect.1 + w.rect.3))
+        .map(|w| w.hwnd);
+    let sig_on = st.cfg.signature;
     let descs: Vec<WinDesc> = st
         .wins
         .iter()
         .zip(per.iter())
         .filter(|(_, p)| !**p)
-        .map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale })
+        .map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale, sig: sig_on && Some(w.hwnd) == sig_hwnd })
         .collect();
     if let Some(r) = st.renderer.as_mut() {
         r.render(&descs);
