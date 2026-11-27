@@ -42,10 +42,10 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T1.6 Gürültü (WGSL + CPU eşleniği), glyph "kaynama" (sınıf içi hash)
   Dosyalar: shaders/noise.wgsl, src/noise.rs, src/rng.rs | Bağımlılık: T1.5 | Model: Sonnet
   Kabul: CPU/GPU gürültü aynı tohumla tutarlı (birim test); `--seed` çalışıyor.
-- [ ] T1.7 Dünya modeli (monitör birleşimi), `--fake-monitors`
+- [x] T1.7 Dünya modeli (monitör birleşimi), `--fake-monitors`
   Dosyalar: src/world.rs, src/main.rs | Bağımlılık: T0.1 | Model: Opus
   Kabul: birim testler (birleşim, geçiş, sınır normali, boşluklu/dikey kaydırmalı yerleşim); sahte 3'lü yerleşim pencerede çiziliyor.
-- [ ] T1.8 Sabit adımlı sim döngüsü ve Scene trait
+- [x] T1.8 Sabit adımlı sim döngüsü ve Scene trait
   Dosyalar: src/sim/mod.rs | Bağımlılık: T1.7, T1.6 | Model: Sonnet
   Kabul: 30 Hz sabit adım, çizimden bağımsız; birim test: dt birikimi.
 - [ ] T1.9 Duraklatma kuralları (tam ekran, kilit, ekran kapalı, pil tasarrufu), olay güdümlü

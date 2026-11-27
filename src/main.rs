@@ -7,6 +7,9 @@ mod noise;
 mod render;
 #[allow(dead_code)] // varlık akışları F3+'da
 mod rng;
+mod sim;
+#[allow(dead_code)] // sorgular F3+'da (sahneler) kullanır
+mod world;
 mod win;
 
 fn main() {
@@ -60,8 +63,18 @@ fn main() {
             .and_then(|i| args.get(i + 1))
             .and_then(|s| s.parse::<u32>().ok())
             .unwrap_or(15);
+        let fake = match args.iter().position(|a| a == "--fake-monitors").and_then(|i| args.get(i + 1)) {
+            Some(s) => match world::parse_fake_monitors(s) {
+                Ok(v) => Some(v),
+                Err(e) => {
+                    eprintln!("fake-monitors: {e}");
+                    return;
+                }
+            },
+            None => None,
+        };
         println!("seed: {seed}");
-        if let Err(e) = win::wallpaper::run(Some(secs), cfg, seed) {
+        if let Err(e) = win::wallpaper::run(Some(secs), cfg, seed, fake) {
             eprintln!("run: {e}");
         }
     }

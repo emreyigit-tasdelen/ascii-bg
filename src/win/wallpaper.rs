@@ -3,6 +3,9 @@
 
 use crate::config::Config;
 use crate::render::{Renderer, WinDesc};
+use crate::sim::{NullScene, Scene, Stepper};
+use crate::world::World;
+use std::time::Instant;
 use crate::win::desktop::{self, Target};
 use crate::win::monitors::{self, MonitorInfo};
 use std::sync::Mutex;
@@ -19,9 +22,18 @@ const COLORS: [u32; 4] = [0x0000_00FF, 0x0000_FF00, 0x00FF_0000, 0x0000_FFFF];
 
 #[derive(Clone, Copy)]
 struct Win {
+    /// Mantıksal dünya dikdörtgeni (sahte modda ölçeklenmemiş).
     rect: Rect,
     hwnd: isize,
     scale: f32,
+    /// Gerçek piksel boyutu (sahte modda ölçeklenmiş pencere).
+    px: (u32, u32),
+}
+
+struct Sim {
+    stepper: Stepper,
+    scene: Box<dyn Scene + Send>,
+    last: Instant,
 }
 
 struct State {
@@ -29,9 +41,19 @@ struct State {
     renderer: Option<Renderer>,
     cfg: Config,
     seed: u64,
+    world: World,
+    sim: Option<Sim>,
+    fake: Option<Vec<MonitorInfo>>,
 }
-static STATE: Mutex<State> =
-    Mutex::new(State { wins: Vec::new(), renderer: None, cfg: Config::DEFAULT, seed: 0 });
+static STATE: Mutex<State> = Mutex::new(State {
+    wins: Vec::new(),
+    renderer: None,
+    cfg: Config::DEFAULT,
+    seed: 0,
+    world: World { rects: Vec::new() },
+    sim: None,
+    fake: None,
+});
 
 const RENDER_TIMER: usize = 2;
 
@@ -98,39 +120,90 @@ unsafe extern "system" fn control_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM
     }
 }
 
-unsafe fn create_window(target: &Target, m: &MonitorInfo, color: u32) -> Result<HWND, String> {
+/// Sahte modda gerçek ekrana sığacak ölçek ve ofset: (f, ox, oy, bx, by).
+fn fake_layout(fake: &[MonitorInfo]) -> (f32, i32, i32, i32, i32) {
+    let real = monitors::enumerate();
+    let pm = real.iter().find(|m| m.primary).cloned().unwrap_or(MonitorInfo {
+        x: 0, y: 0, w: 1920, h: 1080, dpi: 96, scale: 1.0, primary: true,
+    });
+    let w = World::from_monitors(fake);
+    let (bx, by, bw, bh) = w.bounds().unwrap_or((0, 0, 1920, 1080));
+    let f = (0.9 * pm.w as f32 / bw as f32).min(0.9 * pm.h as f32 / bh as f32).min(1.0);
+    (f, pm.x + 30, pm.y + 30, bx, by)
+}
+
+unsafe fn create_window(
+    target: Option<&Target>,
+    m: &MonitorInfo,
+    color: u32,
+    fake: Option<(f32, i32, i32, i32, i32)>,
+) -> Result<(HWND, (u32, u32)), String> {
     let hinst = GetModuleHandleW(None).map_err(|e| e.to_string())?;
-    // Progman istemci koordinatına çevir (sanal masaüstü orijini ≠ 0 olabilir).
-    let mut pt = POINT { x: m.x, y: m.y };
-    let _ = ScreenToClient(target.parent, &mut pt);
-    let hwnd = CreateWindowExW(
-        WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
-        w!("AsciiBgWallpaper"),
-        w!("ascii-bg"),
-        WS_CHILD | WS_VISIBLE,
-        pt.x,
-        pt.y,
-        m.w,
-        m.h,
-        Some(target.parent),
-        None,
-        Some(hinst.into()),
-        None,
-    )
-    .map_err(|e| e.to_string())?;
-    SetWindowLongPtrW(hwnd, GWLP_USERDATA, color as isize);
-    let after = target.insert_after.unwrap_or(HWND_BOTTOM);
-    SetWindowPos(hwnd, Some(after), pt.x, pt.y, m.w, m.h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
+    let (hwnd, px) = if let (None, Some((f, ox, oy, bx, by))) = (target, fake) {
+        // Pencereli sahte monitör: normal üst düzey pencere, ekrana sığacak şekilde ölçekli.
+        let (x, y) = (ox + ((m.x - bx) as f32 * f) as i32, oy + ((m.y - by) as f32 * f) as i32);
+        let (w, h) = (((m.w as f32 * f) as i32).max(32), ((m.h as f32 * f) as i32).max(32));
+        let hwnd = CreateWindowExW(
+            WS_EX_NOACTIVATE,
+            w!("AsciiBgWallpaper"),
+            w!("ascii-bg (fake monitor)"),
+            WS_POPUP | WS_VISIBLE | WS_CAPTION,
+            x,
+            y,
+            w,
+            h,
+            None,
+            None,
+            Some(hinst.into()),
+            None,
+        )
         .map_err(|e| e.to_string())?;
-    Ok(hwnd)
+        let mut r = RECT::default();
+        let _ = GetClientRect(hwnd, &mut r);
+        (hwnd, ((r.right - r.left) as u32, (r.bottom - r.top) as u32))
+    } else {
+        let t = target.ok_or("hedef yok")?;
+        // Progman istemci koordinatına çevir (sanal masaüstü orijini ≠ 0 olabilir).
+        let mut pt = POINT { x: m.x, y: m.y };
+        let _ = ScreenToClient(t.parent, &mut pt);
+        let hwnd = CreateWindowExW(
+            WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+            w!("AsciiBgWallpaper"),
+            w!("ascii-bg"),
+            WS_CHILD | WS_VISIBLE,
+            pt.x,
+            pt.y,
+            m.w,
+            m.h,
+            Some(t.parent),
+            None,
+            Some(hinst.into()),
+            None,
+        )
+        .map_err(|e| e.to_string())?;
+        let after = t.insert_after.unwrap_or(HWND_BOTTOM);
+        SetWindowPos(hwnd, Some(after), pt.x, pt.y, m.w, m.h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
+            .map_err(|e| e.to_string())?;
+        (hwnd, (m.w as u32, m.h as u32))
+    };
+    SetWindowLongPtrW(hwnd, GWLP_USERDATA, color as isize);
+    Ok((hwnd, px))
 }
 
 /// Monitör listesini yeniden okuyup pencere setini günceller. Sim durumuna dokunmaz.
 pub fn rebuild() -> Result<(), String> {
-    let mons = monitors::enumerate();
-    let target = desktop::find_target().ok_or("masaustu hiyerarsisi bulunamadi")?;
-    let new: Vec<Rect> = mons.iter().map(rect_of).collect();
     let mut st = STATE.lock().map_err(|e| e.to_string())?;
+    let mons = match &st.fake {
+        Some(f) => f.clone(),
+        None => monitors::enumerate(),
+    };
+    let fake_layout_v = st.fake.as_ref().map(|f| fake_layout(f));
+    let target = if st.fake.is_some() {
+        None
+    } else {
+        Some(desktop::find_target().ok_or("masaustu hiyerarsisi bulunamadi")?)
+    };
+    let new: Vec<Rect> = mons.iter().map(rect_of).collect();
     let old: Vec<Rect> = st.wins.iter().map(|w| w.rect).collect();
     let plan = reconcile(&old, &new);
     let mut next: Vec<Option<Win>> = vec![None; new.len()];
@@ -143,12 +216,13 @@ pub fn rebuild() -> Result<(), String> {
             let _ = DestroyWindow(HWND(st.wins[oi].hwnd as *mut _));
         }
         for &ni in &plan.create {
-            let h = create_window(&target, &mons[ni], COLORS[ni % COLORS.len()])?;
-            next[ni] = Some(Win { rect: new[ni], hwnd: h.0 as isize, scale: mons[ni].scale });
+            let (h, px) = create_window(target.as_ref(), &mons[ni], COLORS[ni % COLORS.len()], fake_layout_v)?;
+            next[ni] = Some(Win { rect: new[ni], hwnd: h.0 as isize, scale: mons[ni].scale, px });
         }
     }
     st.wins = next.into_iter().flatten().collect();
-    println!("pencereler: {} (monitor {}, kip {:?})", st.wins.len(), new.len(), target.mode);
+    st.world = World::from_monitors(&mons);
+    println!("pencereler: {} (monitor {}, kip {:?})", st.wins.len(), new.len(), target.map(|t| t.mode));
     Ok(())
 }
 
@@ -183,10 +257,19 @@ fn render_frame() {
             }
         }
     }
+    let st = &mut *st;
+    if let Some(sim) = st.sim.as_mut() {
+        let now = Instant::now();
+        let n = sim.stepper.advance((now - sim.last).as_secs_f32());
+        sim.last = now;
+        for _ in 0..n {
+            sim.scene.step(sim.stepper.dt(), &st.world);
+        }
+    }
     let descs: Vec<WinDesc> = st
         .wins
         .iter()
-        .map(|w| WinDesc { hwnd: w.hwnd, w: w.rect.2 as u32, h: w.rect.3 as u32, scale: w.scale })
+        .map(|w| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale })
         .collect();
     if let Some(r) = st.renderer.as_mut() {
         r.render(&descs);
@@ -202,10 +285,17 @@ fn restore_wallpaper() {
 }
 
 /// Pencereleri kurar, mesaj döngüsünü çalıştırır, çıkışta temizler. `secs`: otomatik çıkış (test).
-pub fn run(secs: Option<u32>, cfg: Config, seed: u64) -> Result<(), String> {
+pub fn run(
+    secs: Option<u32>,
+    cfg: Config,
+    seed: u64,
+    fake: Option<Vec<MonitorInfo>>,
+) -> Result<(), String> {
     if let Ok(mut st) = STATE.lock() {
+        st.sim = Some(Sim { stepper: Stepper::new(30), scene: Box::new(NullScene), last: Instant::now() });
         st.cfg = cfg.clone();
         st.seed = seed;
+        st.fake = fake;
     }
     // SAFETY: yerel pencere sınıfları ve mesaj döngüsü.
     unsafe {
