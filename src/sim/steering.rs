@@ -38,6 +38,13 @@ pub fn step(f: &mut Fishes, world: &World, t: f32, dt: f32) {
         let nv = vnoise(ox + t * 0.07, oy);
         let mut dx = (f.heading[i] + (nv - 0.5) * 3.0).cos();
         let mut dy = (f.heading[i] + (nv - 0.5) * 3.0).sin();
+        // Acıkan balık hedefe (yosun ucu) yönelir.
+        if let Some((tx, ty)) = f.target[i] {
+            let (ax, ay) = (tx - hx, ty - hy);
+            let d = (ax * ax + ay * ay).sqrt().max(1e-3);
+            dx += ax / d * 2.5;
+            dy += ay / d * 2.5;
+        }
         // Kaçınma: yarıçap ≈ 1 gövde boyu.
         for j in 0..n {
             if j == i {

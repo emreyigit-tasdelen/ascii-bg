@@ -25,6 +25,8 @@ pub trait Scene {
     fn events(&self) -> [f32; 2] {
         [-1.0, -1.0]
     }
+    /// Çalışma zamanı seçenekleri (config'ten).
+    fn set_options(&mut self, _algae_eating: bool) {}
     /// GPU paketi (balık verisi); yazılan öğe sayısını döner.
     fn pack(&self, _out: &mut [f32]) -> u32 {
         0

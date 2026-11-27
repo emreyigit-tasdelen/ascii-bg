@@ -93,6 +93,7 @@ pub(super) fn render_frame() {
             sim.name = st.cfg.scene.clone();
             sim.scene = crate::sim::make_scene(&sim.name, st.seed);
         }
+        sim.scene.set_options(st.cfg.algae_eating);
         let now = Instant::now();
         let n = sim.stepper.advance((now - sim.last).as_secs_f32());
         sim.last = now;

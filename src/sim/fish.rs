@@ -73,6 +73,9 @@ pub struct Fishes {
     pub heading: Vec<f32>,
     pub speed: Vec<f32>,
     pub depth: Vec<f32>,
+    /// Açlık 0..1; yosun yeme açıkken dolar. Hedef: yosun ucu (dünya px).
+    pub hunger: Vec<f32>,
+    pub target: Vec<Option<(f32, f32)>>,
 }
 
 impl Fishes {
@@ -86,6 +89,8 @@ impl Fishes {
             heading: vec![0.0; n],
             speed: vec![0.0; n],
             depth: vec![0.0; n],
+            hunger: vec![0.0; n],
+            target: vec![None; n],
         };
         for i in 0..n {
             let mut r = root.split(i as u64 + 1);
@@ -95,6 +100,7 @@ impl Fishes {
             let h = range(&mut r, 0.0, std::f32::consts::TAU);
             f.heading[i] = h;
             f.depth[i] = r.next_f32();
+            f.hunger[i] = r.next_f32() * 0.5;
             let seg = g.length / g.segments as f32;
             for j in 0..g.segments {
                 f.sx[i * MAX_SEG + j] = hx - h.cos() * seg * j as f32;

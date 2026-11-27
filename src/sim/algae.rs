@@ -19,6 +19,9 @@ pub struct Algae {
     py: Vec<f32>,
     seg_len: Vec<f32>,
     phase: Vec<f32>,
+    /// Canlı segment sayısı (ısırılınca azalır, zamanla geri büyür).
+    alive: Vec<usize>,
+    regrow: Vec<f32>,
 }
 
 impl Algae {
@@ -27,7 +30,7 @@ impl Algae {
         let root = Rng::new(seed ^ 0xA1_6AE5);
         let per = (MAX_CHAINS / world.rects.len().max(1)).min(8);
         let n = (per * world.rects.len()).min(MAX_CHAINS);
-        let mut a = Self { n, x: vec![0.0; n * SEG], y: vec![0.0; n * SEG], px: vec![0.0; n * SEG], py: vec![0.0; n * SEG], seg_len: vec![0.0; n], phase: vec![0.0; n] };
+        let mut a = Self { n, x: vec![0.0; n * SEG], y: vec![0.0; n * SEG], px: vec![0.0; n * SEG], py: vec![0.0; n * SEG], seg_len: vec![0.0; n], phase: vec![0.0; n], alive: vec![SEG; n], regrow: vec![0.0; n] };
         for c in 0..n {
             let mut r = root.split(c as u64 + 1);
             let rect = world.rects[c % world.rects.len()];
@@ -99,12 +102,58 @@ impl Algae {
         }
     }
 
+    /// Yeme: acıkan balık en yakın canlı uca gider, ısırır (segment azalır); zincirler yeniden büyür.
+    pub fn eat(&mut self, fish: &mut Fishes, dt: f32) {
+        for c in 0..self.n {
+            if self.alive[c] < SEG {
+                self.regrow[c] += dt;
+                if self.regrow[c] > 8.0 {
+                    self.regrow[c] = 0.0;
+                    self.alive[c] += 1;
+                }
+            }
+        }
+        for i in 0..fish.len() {
+            fish.hunger[i] = (fish.hunger[i] + dt / 40.0).min(1.0);
+            if fish.hunger[i] < 0.6 {
+                fish.target[i] = None;
+                continue;
+            }
+            let (hx, hy) = (fish.sx[i * MAX_SEG], fish.sy[i * MAX_SEG]);
+            let mut best: Option<(usize, f32)> = None;
+            for c in 0..self.n {
+                if self.alive[c] <= 3 {
+                    continue;
+                }
+                let k = c * SEG + self.alive[c] - 1;
+                let d2 = (self.x[k] - hx).powi(2) + (self.y[k] - hy).powi(2);
+                if best.is_none_or(|b| d2 < b.1) {
+                    best = Some((c, d2));
+                }
+            }
+            let Some((c, d2)) = best else {
+                fish.target[i] = None;
+                continue;
+            };
+            let k = c * SEG + self.alive[c] - 1;
+            fish.target[i] = Some((self.x[k], self.y[k]));
+            if d2 < 45.0 * 45.0 {
+                self.alive[c] -= 1;
+                self.regrow[c] = 0.0;
+                fish.hunger[i] = 0.0;
+                fish.target[i] = None;
+            }
+        }
+    }
+
     /// Düzen: zincir başına SEG (x,y) çifti. Yazılan zincir sayısını döner.
     pub fn pack(&self, out: &mut [f32]) -> u32 {
         for c in 0..self.n {
             for j in 0..SEG {
-                out[c * SEG * 2 + j * 2] = self.x[c * SEG + j];
-                out[c * SEG * 2 + j * 2 + 1] = self.y[c * SEG + j];
+                // Isırılmış uç: kalan noktalar son canlı noktada toplanır (zincir kısalır).
+                let jj = j.min(self.alive[c] - 1);
+                out[c * SEG * 2 + j * 2] = self.x[c * SEG + jj];
+                out[c * SEG * 2 + j * 2 + 1] = self.y[c * SEG + jj];
             }
         }
         self.n as u32
@@ -145,5 +194,29 @@ mod tests {
             moved |= (a.x[SEG - 1] - x0).abs() > 3.0;
         }
         assert!(moved, "uç salınmadı");
+    }
+}
+
+#[cfg(test)]
+mod eat_tests {
+    use super::*;
+
+    #[test]
+    fn hungry_fish_bites_then_regrows() {
+        let w = World { rects: vec![(0, 0, 1920, 1080)] };
+        let mut a = Algae::spawn(3, &w);
+        let mut f = Fishes::spawn(3, 1, (0.0, 0.0, 10.0, 10.0));
+        f.hunger[0] = 1.0;
+        // Balığı bir yosun ucuna yerleştir.
+        let k = SEG - 1;
+        f.sx[0] = a.x[k];
+        f.sy[0] = a.y[k];
+        a.eat(&mut f, 1.0 / 30.0);
+        assert_eq!(a.alive[0], SEG - 1, "ısırık segmenti azaltmalı");
+        assert!(f.hunger[0] < 0.1);
+        for _ in 0..(9 * 30) {
+            a.eat(&mut f, 1.0 / 30.0);
+        }
+        assert_eq!(a.alive[0], SEG, "yeniden büyümeli");
     }
 }

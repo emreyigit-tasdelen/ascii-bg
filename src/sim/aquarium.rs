@@ -17,6 +17,7 @@ pub struct AquariumScene {
     seed: u64,
     fishes: Option<Fishes>,
     algae: Option<Algae>,
+    eating: bool,
     t: f32,
     /// Kuyruk vuruş fazı (rad), balık başına; hıza bağlı frekansla birikir.
     phase: [f32; MAX_FISH],
@@ -24,11 +25,15 @@ pub struct AquariumScene {
 
 impl AquariumScene {
     pub fn new(seed: u64) -> Self {
-        Self { seed, fishes: None, algae: None, t: 0.0, phase: [0.0; MAX_FISH] }
+        Self { seed, fishes: None, algae: None, eating: true, t: 0.0, phase: [0.0; MAX_FISH] }
     }
 }
 
 impl Scene for AquariumScene {
+    fn set_options(&mut self, algae_eating: bool) {
+        self.eating = algae_eating;
+    }
+
     fn step(&mut self, dt: f32, world: &World) {
         if self.fishes.is_none() {
             let Some(b) = world.bounds() else { return };
@@ -40,6 +45,9 @@ impl Scene for AquariumScene {
         self.t += dt;
         if let Some(a) = self.algae.as_mut() {
             a.step(dt, self.t, self.fishes.as_ref());
+            if let (true, Some(f)) = (self.eating, self.fishes.as_mut()) {
+                a.eat(f, dt);
+            }
         }
         if let Some(f) = self.fishes.as_mut() {
             steering::step(f, world, self.t, dt);
