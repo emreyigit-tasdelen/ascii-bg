@@ -121,9 +121,10 @@ impl Renderer {
     /// İlk pencerenin yüzeyiyle uyumlu adapter seçilir.
     pub fn new(gpu_pref: &str, first: HWND, seed: u64, cell_base: (u32, u32), fx: (bool, bool)) -> Result<Self, String> {
         let instance = device::new_instance();
-        let probe = surface::create_surface(&instance, first)?;
+        let (probe, keep) = surface::create_surface(&instance, first)?;
         let gpu = device::create(instance, gpu_pref, Some(&probe))?;
         drop(probe);
+        drop(keep);
         Ok(Self {
             gpu,
             wins: HashMap::new(),
@@ -147,8 +148,8 @@ impl Renderer {
     }
 
     fn build_win(&self, d: &WinDesc) -> Result<WinRender, String> {
-        let surf = surface::create_surface(&self.gpu.instance, HWND(d.hwnd as *mut _))?;
-        let ws = surface::configure(surf, &self.gpu, d.w, d.h);
+        let (surf, keep) = surface::create_surface(&self.gpu.instance, HWND(d.hwnd as *mut _))?;
+        let ws = surface::configure(surf, keep, &self.gpu, d.w, d.h);
         let cell = cell_px(self.cell_base.0, self.cell_base.1, d.scale);
         let grid = grid_for(d.w, d.h, cell);
         let atlas = atlas::build(&self.gpu.device, &self.gpu.queue, cell.0, cell.1);

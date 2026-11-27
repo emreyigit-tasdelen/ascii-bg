@@ -19,3 +19,4 @@ F1 görsel doğrulama (kullanıcı), sonra tag v0.1-core ve F2/T2.1
 - T1.13: HUD (config hud=true; 'sahne | letters N | fps F', sol üst, tray anahtarı T1.11'de)
 - T1.11: tepsi simgesi (Shell_NotifyIconW, yeni crate yok): sahne/HUD/imza/başlangıç/çıkış, config.save. Not: wallpaper.rs ~495 satır, F1 sonunda bölünecek.
 - T1.12: --bench N + quality.rs (4 kademe, histerezis, 5 test). İlk ölçüm PERF.md'de; RAM bütçeyi aşıyor.
+- Düzeltme: gömülü kipte swapchain görünmüyordu → DirectComposition görseli + Commit, z-sırası DefView altı (D21). Ekran görüntüsüyle doğrulandı (2 monitör).

@@ -83,3 +83,7 @@ Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yen
 ## D19 Duraklatma olay güdümlü
 - Gerekçe: ~%0 CPU; zamanlayıcı yoklaması yok.
 - Reddedilen: periyodik yoklama.
+
+## D21 Yüzey: DirectComposition görseli (DX12)
+- Gerekçe: Progman çocuk pencerede HWND swapchain'i (DX12/Vulkan) ekrana yansımadı; IDCompositionVisual + `Commit` ile göründü. Z-sırası: DefView > bizim pencere > WorkerW (`SetWindowPos` insert-after = altına koyar).
+- Reddedilen: HWND swapchain, GDI readback. Vulkan yalnız `ASCIIBG_BACKEND=vulkan` ile deneysel.

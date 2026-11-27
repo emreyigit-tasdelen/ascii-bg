@@ -24,7 +24,7 @@ pub struct Target {
     pub mode: Mode,
     /// Pencerenin ebeveyni olacak pencere.
     pub parent: HWND,
-    /// Z-sırasında bunun hemen ÜSTÜNE konulur (None: ebeveynin en altı).
+    /// Z-sırasında bunun hemen ALTINA konulur (None: ebeveynin en altı).
     pub insert_after: Option<HWND>,
 }
 
@@ -100,9 +100,10 @@ pub fn find_target() -> Option<Target> {
             Some(Target { mode: Mode::Legacy, parent: sibling, insert_after: None })
         }
         Mode::Modern => {
-            // WorkerW, Progman'ın çocuğu; pencere onun hemen üstüne (DefView'in altına).
-            let worker = find_child(progman, w!("WorkerW"), None);
-            Some(Target { mode: Mode::Modern, parent: progman, insert_after: worker })
+            // SetWindowPos "insert after" = verilen pencerenin hemen ALTINA koyar. Z-sırası (üstten):
+            // DefView (ikonlar) > bizim pencere > WorkerW (duvar kağıdı). Bu yüzden DefView'den sonra.
+            let defview = find_child(progman, w!("SHELLDLL_DefView"), None);
+            Some(Target { mode: Mode::Modern, parent: progman, insert_after: defview })
         }
     }
 }

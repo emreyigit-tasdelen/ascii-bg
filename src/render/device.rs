@@ -20,7 +20,11 @@ pub fn power_preference(gpu: &str) -> wgpu::PowerPreference {
 
 pub fn new_instance() -> wgpu::Instance {
     let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
-    desc.backends = wgpu::Backends::DX12 | wgpu::Backends::VULKAN;
+    desc.backends = match std::env::var("ASCIIBG_BACKEND").as_deref() {
+        Ok("vulkan") => wgpu::Backends::VULKAN,
+        Ok("dx12") => wgpu::Backends::DX12,
+        _ => wgpu::Backends::DX12, // DirectComposition yolu yalnız DX12
+    };
     wgpu::Instance::new(desc)
 }
 
