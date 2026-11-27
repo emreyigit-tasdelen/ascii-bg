@@ -1,7 +1,7 @@
 //! Duraklatma kuralları (olay güdümlü): tam ekran/maksimize, kilit ekranı, ekran kapalı, pil tasarrufu.
 //! Olaylar kontrol penceresine WM_REEVAL gönderir; duraklatılmışken zamanlayıcı yoklaması yoktur.
 
-use crate::win::wallpaper::Rect;
+use crate::win::layout::Rect;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use windows::core::BOOL;
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, RECT, WPARAM};

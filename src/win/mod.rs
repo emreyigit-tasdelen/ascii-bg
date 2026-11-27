@@ -2,6 +2,8 @@
 
 pub mod autostart;
 pub mod desktop;
+pub mod frame;
+pub mod layout;
 pub mod monitors;
 pub mod power;
 pub mod tray;
