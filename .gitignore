@@ -10,3 +10,6 @@ config.local.toml
 /screenshots/
 *.mp4
 *.gif
+
+*.local.png
+*.local.txt

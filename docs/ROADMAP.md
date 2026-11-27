@@ -72,7 +72,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T2.1 Karadelik genomu ve shader iskeleti (disk düzlemi dönüşümü, yarıçap/açı)
   Dosyalar: src/sim/blackhole.rs, shaders/blackhole.wgsl | Bağımlılık: T1.12 | Model: Opus
   Kabul: disk görünür, ω∝r^-1.5; bench kaydı.
-- [ ] T2.2 Lensleme + foton halkası + arka yarı halka
+- [x] T2.2 Lensleme + foton halkası + arka yarı halka
   Dosyalar: shaders/blackhole.wgsl | Bağımlılık: T2.1 | Model: Opus
   Kabul: arka yarı gölge üstünde halka; görsel kontrol.
 - [ ] T2.3 Doppler, sıcaklık→renk/yoğunluk, paletler, jet

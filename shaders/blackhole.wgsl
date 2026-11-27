@@ -29,20 +29,47 @@ fn disk_gas(r: f32, phi: f32, t: f32) -> f32 {
     return (0.25 + 0.95 * n) * temp * 1.25 * edge;
 }
 
+// Arka plan yıldızı (hücre başına hash); q: lensle bükülmüş koordinat.
+fn star_at(q: vec2<f32>) -> f32 {
+    let c = floor(q * 14.0);
+    let h = hash21(c + s.a.w);
+    if (h > 0.985) { return 0.25 + 0.5 * hash21(c * 1.7 + 3.0); }
+    return 0.0;
+}
+
 @fragment
 fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
-    let cellpos = (pos.xy) * s.e.zw; // hücre merkezi piksel uzayında
     let res = s.e.xy;
     let R = s.b.x * min(res.x, res.y);
+    let cellpos = pos.xy * s.e.zw;
     let p = vec2<f32>(cellpos.x - res.x * 0.5, res.y * 0.5 - cellpos.y) / R; // y yukarı, R_s birimi
     let t = s.a.z;
-    var b = 0.0;
     let k = s.b.z;
-    // Disk düzlemine ters dönüşüm (ön yarı: y<0).
+    let rho = length(p);
+    var b = 0.0;
+    // Arka plan yıldızları, lensle dışa bükülür; gölge içinde yok.
+    if (rho > 1.0) {
+        b = star_at(p * (1.0 + 1.0 / (rho * rho)) + vec2<f32>(0.0, 0.0)) * 0.9;
+    }
+    // Arka yarı halka: diskin gölgenin ARKASINDAN bükülüp üstte görünen görüntüsü.
+    if (p.y > 0.0 && rho > 1.02) {
+        let band = (rho - 1.02) / (s.c.y * 0.20);
+        if (band < 1.0) {
+            let r_eq = mix(s.c.x, s.c.y * 0.8, band);
+            let ph = atan2(p.y, p.x) + 3.14159;
+            let g = disk_gas(r_eq, ph, t) * (1.0 - band * band) * 1.1;
+            b = max(b, g);
+        }
+    }
+    // Foton halkası: gölge kenarında ince parlak halka.
+    b = max(b, 1.25 * exp(-pow((rho - 1.0) / 0.05, 2.0)));
+    // Gölge içi karanlık.
+    if (rho < 1.0) { b = 0.0; }
+    // Ön disk (y<0): gölgenin önünden geçer.
     let dp = vec2<f32>(p.x, p.y / k);
     let r = length(dp);
     if (p.y < 0.0 && r > s.c.x && r < s.c.y) {
-        b = disk_gas(r, atan2(dp.y, dp.x), t);
+        b = max(b, disk_gas(r, atan2(dp.y, dp.x), t));
     }
     let col = mix(vec3<f32>(0.2, 0.02, 0.02), vec3<f32>(1.0, 0.91, 0.66), clamp(b, 0.0, 1.0));
     return vec4<f32>(col, clamp(b, 0.0, 0.999));
