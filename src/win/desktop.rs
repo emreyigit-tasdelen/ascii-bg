@@ -1,18 +1,11 @@
 //! Progman/WorkerW hiyerarşi tespiti ve pencere gömme (eski + 24H2+).
 //! Kip, sürüm numarasına değil çalışma anındaki pencere hiyerarşisine göre seçilir.
 
-use crate::win::monitors::MonitorInfo;
 use windows::core::BOOL;
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
-use windows::Win32::Graphics::Gdi::{CreateSolidBrush, ScreenToClient};
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumWindows, FindWindowExW,
-    FindWindowW, GetClassNameW, GetMessageW, GetParent, KillTimer, PostQuitMessage, RegisterClassW,
-    SendMessageTimeoutW, SetParent, SetTimer, SetWindowPos, TranslateMessage, MSG, SMTO_NORMAL,
-    SWP_NOACTIVATE, SWP_SHOWWINDOW, WM_DESTROY, WM_TIMER, WNDCLASSW, WS_CHILD, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_VISIBLE, HWND_BOTTOM,
+    EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, SendMessageTimeoutW, SMTO_NORMAL,
 };
 
 /// Progman'a "WorkerW üret" mesajı.
@@ -137,69 +130,6 @@ pub fn dump() {
         let _ = EnumWindows(Some(cb), LPARAM(0));
     }
     println!("target: {:?}", find_target());
-}
-
-unsafe extern "system" fn wndproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> windows::Win32::Foundation::LRESULT {
-    match msg {
-        WM_TIMER => {
-            let _ = KillTimer(Some(h), 1);
-            let _ = DestroyWindow(h);
-            windows::Win32::Foundation::LRESULT(0)
-        }
-        WM_DESTROY => {
-            PostQuitMessage(0);
-            windows::Win32::Foundation::LRESULT(0)
-        }
-        _ => DefWindowProcW(h, msg, wp, lp),
-    }
-}
-
-/// Düz renkli (0x00BBGGRR) tek pencereyi `m` monitörünün üstüne gömer, `secs` sn sonra kapanır.
-/// T0.2 spike: temiz çıkış/duvar kağıdı geri yükleme T0.4'te.
-pub fn embed_solid_test(target: &Target, m: &MonitorInfo, color: u32, secs: u32) -> Result<(), String> {
-    // SAFETY: tüm tutamaçlar bu fonksiyonda yaratılır/yok edilir; mesaj döngüsü yerel.
-    unsafe {
-        let hinst = GetModuleHandleW(None).map_err(|e| e.to_string())?;
-        let class = w!("AsciiBgSpike");
-        let wc = WNDCLASSW {
-            lpfnWndProc: Some(wndproc),
-            hInstance: hinst.into(),
-            lpszClassName: class,
-            hbrBackground: CreateSolidBrush(windows::Win32::Foundation::COLORREF(color)),
-            ..Default::default()
-        };
-        RegisterClassW(&wc);
-        // Progman istemci koordinatına çevir (sanal masaüstü orijini ≠ 0 olabilir).
-        let mut pt = POINT { x: m.x, y: m.y };
-        let _ = ScreenToClient(target.parent, &mut pt);
-        let hwnd = CreateWindowExW(
-            WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
-            class,
-            w!("ascii-bg"),
-            WS_CHILD | WS_VISIBLE,
-            pt.x,
-            pt.y,
-            m.w,
-            m.h,
-            Some(target.parent),
-            None,
-            Some(hinst.into()),
-            None,
-        )
-        .map_err(|e| e.to_string())?;
-        let _ = SetParent(hwnd, Some(target.parent));
-        let after = target.insert_after.unwrap_or(HWND_BOTTOM);
-        SetWindowPos(hwnd, Some(after), pt.x, pt.y, m.w, m.h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
-            .map_err(|e| e.to_string())?;
-        println!("embedded mode={:?} hwnd={:?} parent={:?}", target.mode, hwnd, GetParent(hwnd));
-        SetTimer(Some(hwnd), 1, secs * 1000, None);
-        let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]

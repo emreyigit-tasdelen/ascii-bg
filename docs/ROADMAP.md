@@ -10,16 +10,16 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T0.2 Progman/WorkerW hiyerarşi tespiti (eski + 24H2+) ve tek pencere gömme
   Dosyalar: src/win/desktop.rs | Bağımlılık: T0.1 | Model: Opus
   Kabul: build 26300'de pencere ikonların arkasında görünür; eski kip kodu birim test edilebilir tespit fonksiyonuyla ayrı; görsel kontrol: ikonlar üstte, tıklama geçiyor.
-- [ ] T0.3 Monitör başına düz renk pencere (her monitörde farklı renk)
+- [x] T0.3 Monitör başına düz renk pencere (her monitörde farklı renk)
   Dosyalar: src/win/desktop.rs, src/main.rs | Bağımlılık: T0.2 | Model: Sonnet
   Kabul: tüm monitörlerde farklı renk, doğru boyut; görsel kontrol: renkler doğru monitörde.
-- [ ] T0.4 Temiz çıkış + orijinal duvar kağıdı geri yükleme + mutex tek örnek
+- [x] T0.4 Temiz çıkış + orijinal duvar kağıdı geri yükleme + mutex tek örnek
   Dosyalar: src/main.rs, src/win/desktop.rs | Bağımlılık: T0.3 | Model: Sonnet
   Kabul: çıkışta masaüstü eski haline döner; ikinci örnek açılmıyor; görsel kontrol: çıkış sonrası siyah/boş kalmıyor.
-- [ ] T0.5 Monitör tak/çıkar (WM_DISPLAYCHANGE) ile pencereleri yeniden kur
+- [x] T0.5 Monitör tak/çıkar (WM_DISPLAYCHANGE) ile pencereleri yeniden kur
   Dosyalar: src/win/monitors.rs, src/win/desktop.rs | Bağımlılık: T0.4 | Model: Opus
   Kabul: ekran takılıp çıkarılınca pencere seti güncelleniyor, çökme yok; görsel kontrol: tak/çıkar denemesi.
-- [ ] T0.6 Config yazma/okuma (%APPDATA%, Unicode güvenli yol) + imzasız exe/antivirüs/HKCU Run notları
+- [x] T0.6 Config yazma/okuma (%APPDATA%, Unicode güvenli yol) + imzasız exe/antivirüs/HKCU Run notları
   Dosyalar: src/config.rs, src/win/autostart.rs | Bağımlılık: T0.4 | Model: Sonnet
   Kabul: Türkçe karakterli kullanıcı yolunda config oluşuyor/okunuyor; ondalık/virgül sorunu yok; sonuçlar DECISIONS/README'ye not.
 

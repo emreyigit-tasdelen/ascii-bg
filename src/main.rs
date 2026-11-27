@@ -1,11 +1,25 @@
 // Konsolsuz: yalnızca release derlemesinde (hata ayıklamada konsol açık kalır).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod config;
 mod win;
 
 fn main() {
     if let Err(e) = win::enable_per_monitor_dpi_v2() {
         eprintln!("dpi: {e}");
+    }
+    let args: Vec<String> = std::env::args().collect();
+    let has = |f: &str| args.iter().any(|a| a == f);
+
+    // Tek seferlik yardımcı bayraklar (örnek kilidi gerektirmez).
+    if let Some(i) = args.iter().position(|a| a == "--autostart") {
+        let r = match args.get(i + 1).map(String::as_str) {
+            Some("on") => win::autostart::enable(),
+            Some("off") => win::autostart::disable(),
+            _ => Err("kullanim: --autostart on|off".to_string()),
+        };
+        println!("autostart: {r:?}");
+        return;
     }
     for (i, m) in win::monitors::enumerate().iter().enumerate() {
         println!(
@@ -13,21 +27,21 @@ fn main() {
             m.x, m.y, m.w, m.h, m.dpi, m.scale, m.primary
         );
     }
-    let args: Vec<String> = std::env::args().collect();
-    if args.iter().any(|a| a == "--dump-desktop") {
+    if has("--dump-desktop") {
         win::desktop::dump();
     }
-    if args.iter().any(|a| a == "--embed-test") {
-        let mons = win::monitors::enumerate();
-        let Some(target) = win::desktop::find_target() else {
-            eprintln!("masaustu hiyerarsisi bulunamadi");
+    if has("--embed-test") {
+        if !win::single_instance() {
+            eprintln!("baska bir ornek zaten calisiyor");
             return;
-        };
-        for m in mons.iter().filter(|m| m.primary) {
-            // 0x00BBGGRR: parlak kirmizi.
-            if let Err(e) = win::desktop::embed_solid_test(&target, m, 0x0000_00FF, 10) {
-                eprintln!("embed: {e}");
-            }
+        }
+        match config::config_path() {
+            Some(p) => println!("config: {:?}", config::load_or_create(&p).map(|c| (p, c))),
+            None => eprintln!("APPDATA yok"),
+        }
+        // Spike: monitör başına farklı düz renk, 15 sn sonra temiz çıkış.
+        if let Err(e) = win::wallpaper::run(Some(15)) {
+            eprintln!("run: {e}");
         }
     }
 }

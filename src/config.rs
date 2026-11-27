@@ -1,0 +1,60 @@
+//! config.toml: %APPDATA%\ascii-bg\config.toml. Yollar Unicode güvenli (OsString/PathBuf).
+//! TOML sayı biçimi yerel ayardan bağımsızdır (ondalık nokta).
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    pub scene: String,
+    pub fps_cap: u32,
+    pub signature: bool,
+    pub gpu: String,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self { scene: "aquarium".into(), fps_cap: 30, signature: true, gpu: "auto".into() }
+    }
+}
+
+pub fn config_path() -> Option<PathBuf> {
+    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("ascii-bg").join("config.toml"))
+}
+
+/// Dosya yoksa varsayılanla oluşturur; bozuksa hata döner (üzerine yazmaz).
+pub fn load_or_create(path: &Path) -> Result<Config, String> {
+    if path.exists() {
+        let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        return toml::from_str(&text).map_err(|e| e.to_string());
+    }
+    let cfg = Config::default();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let text = toml::to_string_pretty(&cfg).map_err(|e| e.to_string())?;
+    std::fs::write(path, text).map_err(|e| e.to_string())?;
+    Ok(cfg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn create_then_read_in_unicode_dir() {
+        let base = std::env::temp_dir().join("ascii-bg-test-ğşİı").join("alt klasör");
+        let path = base.join("config.toml");
+        let _ = std::fs::remove_dir_all(&base);
+        let a = load_or_create(&path).unwrap();
+        assert_eq!(a, Config::default());
+        let b = load_or_create(&path).unwrap();
+        assert_eq!(a, b);
+        std::fs::write(&path, "fps_cap = 15\n").unwrap();
+        let c = load_or_create(&path).unwrap();
+        assert_eq!(c.fps_cap, 15);
+        assert_eq!(c.scene, "aquarium");
+        let _ = std::fs::remove_dir_all(base.parent().unwrap());
+    }
+}
