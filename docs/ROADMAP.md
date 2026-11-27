@@ -95,7 +95,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T3.3 Balık render: kesit elipslerinden gövde, ışık, derinlik
   Dosyalar: shaders/aquarium.wgsl | Bağımlılık: T3.1 | Model: Opus
   Kabul: gövde 3B görünür, dönüşte ön/yan doğru; bench kaydı.
-- [ ] T3.4 Yüzme dalgası, kuyruk, yüzgeçler (ışınlar, seyrelme)
+- [x] T3.4 Yüzme dalgası, kuyruk, yüzgeçler (ışınlar, seyrelme)
   Dosyalar: src/sim/fish.rs, shaders/aquarium.wgsl | Bağımlılık: T3.3 | Model: Opus
   Kabul: STYLE §10 maddeleri; görsel kontrol.
 - [ ] T3.5 Desen (koi/japon türleri), göz/ağız, pul parıltısı

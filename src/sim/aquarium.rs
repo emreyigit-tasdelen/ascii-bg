@@ -5,8 +5,8 @@ use super::{steering, Scene};
 use crate::world::World;
 
 pub const MAX_FISH: usize = 24;
-/// Balık başına vec4 sayısı: 7 (omurga çiftleri) + 1 (meta).
-pub const VEC4_PER_FISH: usize = 8;
+/// Balık başına vec4: 7 (omurga çiftleri) + 2 (meta, vuruş/kuyruk/yüzgeç).
+pub const VEC4_PER_FISH: usize = 9;
 /// Paket uzunluğu (f32): MAX_FISH balık.
 pub const PACK_LEN: usize = MAX_FISH * VEC4_PER_FISH * 4;
 
@@ -14,11 +14,13 @@ pub struct AquariumScene {
     seed: u64,
     fishes: Option<Fishes>,
     t: f32,
+    /// Kuyruk vuruş fazı (rad), balık başına; hıza bağlı frekansla birikir.
+    phase: [f32; MAX_FISH],
 }
 
 impl AquariumScene {
     pub fn new(seed: u64) -> Self {
-        Self { seed, fishes: None, t: 0.0 }
+        Self { seed, fishes: None, t: 0.0, phase: [0.0; MAX_FISH] }
     }
 }
 
@@ -33,6 +35,10 @@ impl Scene for AquariumScene {
         self.t += dt;
         if let Some(f) = self.fishes.as_mut() {
             steering::step(f, world, self.t, dt);
+            for i in 0..f.len() {
+                let g = &f.genomes[i];
+                self.phase[i] = (self.phase[i] + g.beat_hz * (0.7 + f.speed[i] / g.length) * dt * std::f32::consts::TAU) % std::f32::consts::TAU;
+            }
         }
     }
 
@@ -44,7 +50,7 @@ impl Scene for AquariumScene {
         self.fishes.as_ref().map_or(0, |f| f.len() as u32)
     }
 
-    /// Düzen: balık başına [x0,y0,x1,y1] ×7, sonra [derinlik, uzunluk, segment sayısı, tür].
+    /// Düzen: balık başına [x0,y0,x1,y1] ×7, sonra [derinlik, uzunluk, segment, tür], [vuruş fazı, kuyruk oranı, yelpaze rad, yüzgeç ölçeği].
     fn pack(&self, out: &mut [f32]) -> u32 {
         let Some(f) = self.fishes.as_ref() else { return 0 };
         for i in 0..f.len() {
@@ -59,6 +65,7 @@ impl Scene for AquariumScene {
             }
             let g = &f.genomes[i];
             p[28..32].copy_from_slice(&[f.depth[i], g.length, g.segments as f32, g.species as f32]);
+                        p[32..36].copy_from_slice(&[self.phase[i], g.tail_len, g.tail_fan_deg.to_radians(), g.fin_scale]);
         }
         f.len() as u32
     }

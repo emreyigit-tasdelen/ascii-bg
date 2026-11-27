@@ -8,7 +8,7 @@ struct S {
 };
 struct F {
     hdr: vec4<f32>, // pencere dünya ofseti xy, balık sayısı
-    v: array<vec4<f32>, 192>, // balık başına 8: 7 omurga çifti + fm (derinlik, uzunluk, segment, tür)
+    v: array<vec4<f32>, 216>, // balık başına 9: 7 omurga çifti, (derinlik, uzunluk, segment, tür), (faz, kuyruk, yelpaze, yüzgeç)
 };
 @group(0) @binding(0) var<uniform> s: S;
 @group(0) @binding(1) var<uniform> fb: F;
@@ -39,6 +39,16 @@ fn species_color(sp: f32) -> vec3<f32> {
     return vec3<f32>(0.4, 0.5, 1.0);                      // beta
 }
 
+// Mesafe/parametre: nokta p, parça a→b; (mesafe, h, işaretli yan).
+fn seg_info(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> vec3<f32> {
+    let ab = b - a;
+    let l2 = max(dot(ab, ab), 1e-6);
+    let h = clamp(dot(p - a, ab) / l2, 0.0, 1.0);
+    let q = a + ab * h;
+    let perp = vec2<f32>(-ab.y, ab.x) * inverseSqrt(l2);
+    return vec3<f32>(length(p - q), h, dot(p - q, perp));
+}
+
 @fragment
 fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let wp = fb.hdr.xy + pos.xy * s.e.zw;
@@ -48,37 +58,43 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     var b = 0.05 + 0.05 * (1.0 - vy) + 0.03 * fbm(vec2<f32>(pos.x * 0.03 + s.a.z * 0.15, pos.y * 0.05));
     var col = vec3<f32>(0.1, 0.35, 0.6);
     var best_z = 2.0;
+    var pts: array<vec2<f32>, 14>;
     for (var i = 0u; i < n; i = i + 1u) {
-        let base = i * 8u;
+        let base = i * 9u;
         let fm = fb.v[base + 7u];
+        let fx = fb.v[base + 8u];
         let z = fm.x;
         if (z >= best_z) { continue; } // daha yakın balık zaten çizildi
         let len = fm.y;
         let nseg = u32(fm.z);
         let sc = 1.0 - 0.45 * z; // derinlik: uzak = küçük
-        // Uzak elemesi: başa uzaklık > uzunluk ise atla.
-        if (length(wp - spine(base, 0u)) > len * 1.3) { continue; }
+        if (length(wp - spine(base, 0u)) > len * 1.5) { continue; }
+        // Yüzme dalgası: omurga yanal salınır, genlik kuyruğa doğru artar, faz baştan kuyruğa akar.
+        for (var j = 0u; j < nseg; j = j + 1u) {
+            let t = f32(j) / f32(nseg - 1u);
+            let pa = spine(base, max(j, 1u) - 1u);
+            let pb = spine(base, min(j + 1u, nseg - 1u));
+            let dir = normalize(pb - pa + vec2<f32>(1e-5, 0.0));
+            let amp = len * 0.05 * t * t;
+            pts[j] = spine(base, j) + vec2<f32>(-dir.y, dir.x) * amp * sin(fx.x - t * 4.0);
+        }
         var bestd = 1e9;
         var bt = 0.0;
         var bperp = vec2<f32>(0.0, 1.0);
         var side = 0.0;
         for (var j = 0u; j + 1u < nseg; j = j + 1u) {
-            let a = spine(base, j);
-            let c = spine(base, j + 1u);
-            let ab = c - a;
-            let l2 = max(dot(ab, ab), 1e-6);
-            let h = clamp(dot(wp - a, ab) / l2, 0.0, 1.0);
-            let q = a + ab * h;
-            let d = length(wp - q);
-            if (d < bestd) {
-                bestd = d;
-                bt = (f32(j) + h) / f32(nseg - 1u);
-                let dir = ab * inverseSqrt(l2);
+            let si = seg_info(wp, pts[j], pts[j + 1u]);
+            if (si.x < bestd) {
+                bestd = si.x;
+                bt = (f32(j) + si.y) / f32(nseg - 1u);
+                let ab = pts[j + 1u] - pts[j];
+                let dir = ab * inverseSqrt(max(dot(ab, ab), 1e-6));
                 bperp = vec2<f32>(-dir.y, dir.x);
-                side = dot(wp - q, bperp);
+                side = si.z;
             }
         }
         let w = half_width(bt) * len * sc;
+        var hit = false;
         if (bestd < w) {
             let u = clamp(side / max(w, 1e-3), -1.0, 1.0);
             let nz = sqrt(max(1.0 - u * u, 0.0));
@@ -87,8 +103,48 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             let L = normalize(vec3<f32>(-0.5, -0.6, 0.65));
             let lam = max(dot(nn, L), 0.0);
             let rim = pow(1.0 - nz, 2.0) * 0.25;
-            let dep = 1.0 - 0.5 * z;
-            b = clamp((0.18 + 0.8 * lam + rim) * dep, 0.0, 0.999);
+            b = clamp((0.18 + 0.8 * lam + rim) * (1.0 - 0.5 * z), 0.0, 0.999);
+            hit = true;
+        }
+        // Kuyruk yelpazesi: son noktadan, son segment yönünde; ışınlar ve kenarda seyrelme.
+        let tl = len * fx.y * sc;
+        let e1 = pts[nseg - 1u];
+        let e0 = pts[nseg - 2u];
+        let td = normalize(e1 - e0);
+        let tip = e1 + td * tl;
+        let ti = seg_info(wp, e1, tip);
+        let tw = half_width(1.0) * len * sc + ti.y * tl * tan(fx.z * 0.5) * 1.0;
+        if (ti.x < tw && !hit) {
+            let u = clamp(ti.z / max(tw, 1e-3), -1.0, 1.0);
+            let ray = 0.55 + 0.45 * abs(sin(u * 7.0 + 0.5));
+            let edge = 1.0 - smoothstep(0.6, 1.0, abs(u)) * 0.6;
+            let fade = 1.0 - ti.y * 0.35;
+            b = clamp(0.5 * ray * edge * fade * (1.0 - 0.5 * z), 0.0, 0.999);
+            hit = true;
+        }
+        // Göğüs yüzgeçleri: gövdenin iki yanından geriye, çırpma ile.
+        if (!hit) {
+            let jf = u32(0.26 * f32(nseg - 1u));
+            let fp = pts[jf];
+            let ab = pts[jf + 1u] - fp;
+            let fdir = normalize(ab);
+            let fperp = vec2<f32>(-fdir.y, fdir.x);
+            let hw = half_width(0.26) * len * sc;
+            let fl = len * 0.15 * fx.w * sc;
+            for (var sgn = -1.0; sgn < 1.5; sgn = sgn + 2.0) {
+                let flap = 0.35 * sin(fx.x * 0.5 + sgn);
+                let od = normalize(fdir * 0.9 + fperp * sgn * (0.6 + flap));
+                let fa = fp + fperp * sgn * hw * 0.9;
+                let fi = seg_info(wp, fa, fa + od * fl);
+                let fw = fl * (0.10 + 0.28 * sin(fi.y * 2.6));
+                if (fi.x < fw) {
+                    let ray = 0.6 + 0.4 * abs(sin(fi.z / max(fw, 1e-3) * 4.0));
+                    b = clamp(0.42 * ray * (1.0 - 0.5 * z), 0.0, 0.999);
+                    hit = true;
+                }
+            }
+        }
+        if (hit) {
             col = species_color(fm.w);
             best_z = z;
         }

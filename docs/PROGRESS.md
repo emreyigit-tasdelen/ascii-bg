@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-T3.4 (docs/ROADMAP.md)
+T3.5 (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -28,3 +28,4 @@ T3.4 (docs/ROADMAP.md)
 - T3.1: sim/fish.rs balik genomu (aralıklar sahne dosyasindan) + SoA omurga zinciri; 3 birim test
 - T3.2: sim/steering.rs gezinme gurultusu, kacinma, dunya siniri, kisilik hizlari; 3 birim test (sahte iki monitor gecisi dahil)
 - T3.3: aquarium.wgsl (kesit hacmi, STYLE §3 isik, derinlik), sim/aquarium.rs, balik paketi GPU uniform'u, sahne turu 2. Ekran goruntusunde su + 3B govdeler + monitorler arasi gecis gorundu; kuyruk/yuzgec/desen yok (T3.4-5)
+- T3.4: yuzme dalgasi (omurga yanal salinim, faz hiza bagli birikir), kuyruk yelpazesi (isinli, kenarda seyrek), gogus yuzgecleri; goruntude dalgali govde ve kuyruk goruldu, yuzgecler soluk (kullanici kontrolu)
