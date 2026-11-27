@@ -1,11 +1,12 @@
 # PROGRESS
 
 ## Son durum
-- Planlama dokümanları, repo iskeleti (derlenen "hello") ve precommit betiği hazır. Kod yok, F0 başlamadı.
-- 24H2+ gömme yaklaşımı doğrulanmadı (F0'da test edilecek).
+- T0.1 bitti: PerMonitorV2 DPI, monitör numaralandırma (konum+PRIMARY, DPI loglu), birim test. Build/clippy/test temiz.
+- 24H2+ gömme yaklaşımı doğrulanmadı (T0.2'de test edilecek).
 
 ## Sıradaki adım
-T0.1 (docs/ROADMAP.md)
+T0.2 (docs/ROADMAP.md)
 
 ## Log
 - 2026-11-27: planlama dokümanları ve iskelet üretildi.
+- 2026-11-27: T0.1 Win32 yardımcıları + monitör numaralandırma.

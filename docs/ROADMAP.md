@@ -4,7 +4,7 @@ Format: görev başına Dosyalar | Bağımlılık | Model | Kabul. Görev ≤ ~2
 Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler.
 
 ## F0 Spike — WorkerW/Progman gömme (bu bitmeden başka faza GEÇME)
-- [ ] T0.1 Win32 yardımcıları, DPI farkındalığı, monitör numaralandırma + log
+- [x] T0.1 Win32 yardımcıları, DPI farkındalığı, monitör numaralandırma + log
   Dosyalar: src/win/mod.rs, src/win/monitors.rs, build.rs/manifest | Bağımlılık: — | Model: Sonnet
   Kabul: derleniyor; her monitörün konum/boyut/DPI/PRIMARY değeri loglanıyor (DISPLAYn'den sıra çıkarılmıyor); görsel kontrol: log gerçek yerleşimle uyuşuyor.
 - [ ] T0.2 Progman/WorkerW hiyerarşi tespiti (eski + 24H2+) ve tek pencere gömme
