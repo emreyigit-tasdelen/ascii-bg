@@ -32,6 +32,16 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         b = 0.35;
         col = vec3<f32>(0.9, 0.9, 1.0);
     }
+    let hy_c = s.a.y * 0.84;                     // ufuk (hücre satırı)
+    let hyw = fb.hdr.y + hy_c * s.e.w;           // ufuk (dünya px)
+    for (var ph2 = 0u; ph2 < 2u; ph2 = ph2 + 1u) {
+    var wq = wp;
+    var pm = 1.0;
+    if (ph2 == 1u) {
+        if (s.b.y < 0.5 || pos.y < hy_c) { continue; }
+        wq = vec2<f32>(wp.x, 2.0 * hyw - wp.y); // su yansıması: dikey çevrilmiş, sönük
+        pm = 0.35;
+    }
     for (var i = 0u; i < n; i = i + 1u) {
         let m0 = fb.v[i * 9u];
         let m1 = fb.v[i * 9u + 1u];
@@ -39,13 +49,13 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         let sc2 = 1.0 - 0.45 * z;
         let w = m0.z * sc2 * 0.5;        // yarı genişlik
         let h = w * m0.w;                 // yarı yükseklik
-        let rel0 = wp - m0.xy;
+        let rel0 = wq - m0.xy;
         if (length(rel0) > h * 2.6) { continue; }
         // Eğim (sallanma): yerel koordinata döndür.
         let c = cos(m1.w);
         let sn = sin(m1.w);
         let rel = vec2<f32>(c * rel0.x + sn * rel0.y, -sn * rel0.x + c * rel0.y);
-        let fade = m1.x * (0.55 + 0.45 * vy) * (1.0 - 0.45 * z); // üstte/uzakta sönük
+        let fade = m1.x * (0.55 + 0.45 * vy) * (1.0 - 0.45 * z) * pm; // üstte/uzakta sönük
         let flick = m1.y;
         // Gövde: yuvarlatılmış elips (üst-alt hafif sivrilir).
         let uy = rel.y / h;                // -1 üst .. +1 alt
@@ -78,6 +88,23 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         if (v > b) {
             b = v;
             col = cc;
+        }
+    }
+    }
+    // İsteğe bağlı manzara (varsayılan kapalı): tepe silueti ve su.
+    if (s.b.x > 0.5 || s.b.y > 0.5) {
+        let wcx = wp.x / s.e.z;
+        let hill_top = hy_c - s.a.y * 0.08 * (0.25 + fbm(vec2<f32>(wcx * 0.012, s.a.w)));
+        if (s.b.x > 0.5 && pos.y > hill_top && pos.y <= hy_c) {
+            b = 0.05;
+            col = vec3<f32>(0.03, 0.04, 0.1);
+        } else if (pos.y > hy_c) {
+            if (s.b.y > 0.5) {
+                if (b < 0.12) { col = vec3<f32>(0.08, 0.2, 0.3); b = max(b, 0.05 + 0.04 * fbm(vec2<f32>(wcx * 0.2, pos.y * 0.6 + s.a.z * 0.8))); }
+            } else if (s.b.x > 0.5) {
+                b = 0.04;
+                col = vec3<f32>(0.03, 0.04, 0.1);
+            }
         }
     }
     return vec4<f32>(col, clamp(b, 0.0, 0.999));

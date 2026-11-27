@@ -61,6 +61,10 @@ fn main() {
         if let Some(s) = args.iter().position(|a| a == "--scene").and_then(|i| args.get(i + 1)) {
             cfg.scene = s.clone(); // yalnız bu çalıştırma için (config'e yazılmaz)
         }
+        if has("--scenery") {
+            cfg.lanterns.scenery = true; // yalnız bu çalıştırma için
+            cfg.lanterns.reflection = true;
+        }
         let seed = args
             .iter()
             .position(|a| a == "--seed")

@@ -29,6 +29,14 @@ impl Default for BlackholeCfg {
     }
 }
 
+/// `[lanterns]` tablosu: isteğe bağlı manzara (varsayılan kapalı; maliyet PERF.md).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LanternsCfg {
+    pub scenery: bool,
+    pub reflection: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -44,6 +52,7 @@ pub struct Config {
     /// Akvaryum: balıklar yosun yer (maliyet kapısı: PERF.md).
     pub algae_eating: bool,
     pub blackhole: BlackholeCfg,
+    pub lanterns: LanternsCfg,
 }
 
 impl Config {
@@ -60,6 +69,7 @@ impl Config {
         hud: false,
         algae_eating: true,
         blackhole: BlackholeCfg::DEFAULT,
+        lanterns: LanternsCfg { scenery: false, reflection: false },
     };
 }
 

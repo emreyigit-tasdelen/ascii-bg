@@ -129,7 +129,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T5.2 Fener render: alev titremesi, parıltı, ip, derinlik, sönme
   Dosyalar: shaders/lanterns.wgsl | Bağımlılık: T5.1 | Model: Sonnet
   Kabul: bench kaydı; görsel kontrol.
-- [ ] T5.3 İsteğe bağlı tepe/ağaç silueti ve su yansıması (varsayılan kapalı)
+- [x] T5.3 İsteğe bağlı tepe/ağaç silueti ve su yansıması (varsayılan kapalı)
   Dosyalar: shaders/lanterns.wgsl | Bağımlılık: T5.2 | Model: Sonnet
   Kabul: maliyet ölçülür; bütçeyi aşarsa kapalı. Tag v0.5-lanterns.
 
