@@ -11,11 +11,25 @@ pub struct Config {
     pub fps_cap: u32,
     pub signature: bool,
     pub gpu: String,
+    pub cell_w: u32,
+    pub cell_h: u32,
+}
+
+impl Config {
+    /// Statik başlangıç değeri (String için const yok: boş metinle; `default()` gerçek değerleri verir).
+    pub const DEFAULT: Config = Config {
+        scene: String::new(),
+        fps_cap: 30,
+        signature: true,
+        gpu: String::new(),
+        cell_w: 6,
+        cell_h: 10,
+    };
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { scene: "aquarium".into(), fps_cap: 30, signature: true, gpu: "auto".into() }
+        Self { scene: "aquarium".into(), gpu: "auto".into(), ..Config::DEFAULT }
     }
 }
 

@@ -24,22 +24,22 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
   Kabul: Türkçe karakterli kullanıcı yolunda config oluşuyor/okunuyor; ondalık/virgül sorunu yok; sonuçlar DECISIONS/README'ye not.
 
 ## F1 Çekirdek
-- [ ] T1.1 wgpu cihaz/adapter seçimi (gpu=auto/integrated/discrete), açık hata + temiz çıkış
+- [x] T1.1 wgpu cihaz/adapter seçimi (gpu=auto/integrated/discrete), açık hata + temiz çıkış
   Dosyalar: src/render/device.rs | Bağımlılık: T0.4 | Model: Sonnet
   Kabul: LowPower adapter seçiliyor ve loglanıyor; adapter yoksa hata penceresi/mesajı.
-- [ ] T1.2 Pencere başına swapchain, düz renk render
+- [x] T1.2 Pencere başına swapchain, düz renk render
   Dosyalar: src/render/surface.rs, src/render/mod.rs | Bağımlılık: T1.1, T0.3 | Model: Sonnet
   Kabul: her monitörde wgpu ile temizleme rengi; yeniden boyutlandırma/tak-çıkar sonrası sürüyor.
-- [ ] T1.3 Gömülü OFL font ekleme ve glyph atlas üretimi
+- [x] T1.3 Gömülü OFL font ekleme ve glyph atlas üretimi
   Dosyalar: assets/font/*, src/render/atlas.rs | Bağımlılık: T1.1 | Model: Sonnet
   Kabul: font lisans dosyasıyla repoda (indirmeden önce kullanıcıdan onay al, kaynak ve boyutu belirt); atlas açılışta üretiliyor; birim test: glyph sayısı/ölçüler.
-- [ ] T1.4 Hücre ızgarası modeli (DPI ölçekli) ve sahne dokusu (Geçiş 1 iskeleti)
+- [x] T1.4 Hücre ızgarası modeli (DPI ölçekli) ve sahne dokusu (Geçiş 1 iskeleti)
   Dosyalar: src/render/scene_pass.rs | Bağımlılık: T1.2 | Model: Sonnet
   Kabul: monitör başına hücre doku boyutu doğru; birim test: hücre sayısı hesabı.
-- [ ] T1.5 ASCII geçişi (Geçiş 2): rampa→glyph, atlas örnekleme, renk
+- [x] T1.5 ASCII geçişi (Geçiş 2): rampa→glyph, atlas örnekleme, renk
   Dosyalar: shaders/ascii.wgsl, src/render/ascii_pass.rs | Bağımlılık: T1.3, T1.4 | Model: Opus
   Kabul: test gradyanı glyph rampasıyla görünüyor; görsel kontrol: net glyph, doğru hücre oranı.
-- [ ] T1.6 Gürültü (WGSL + CPU eşleniği), glyph "kaynama" (sınıf içi hash)
+- [x] T1.6 Gürültü (WGSL + CPU eşleniği), glyph "kaynama" (sınıf içi hash)
   Dosyalar: shaders/noise.wgsl, src/noise.rs, src/rng.rs | Bağımlılık: T1.5 | Model: Sonnet
   Kabul: CPU/GPU gürültü aynı tohumla tutarlı (birim test); `--seed` çalışıyor.
 - [ ] T1.7 Dünya modeli (monitör birleşimi), `--fake-monitors`

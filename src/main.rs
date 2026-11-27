@@ -2,6 +2,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod config;
+#[allow(dead_code)] // T1.6: CPU eşleniği, sahneler F2+'da kullanır
+mod noise;
+mod render;
+#[allow(dead_code)] // varlık akışları F3+'da
+mod rng;
 mod win;
 
 fn main() {
@@ -35,12 +40,28 @@ fn main() {
             eprintln!("baska bir ornek zaten calisiyor");
             return;
         }
-        match config::config_path() {
-            Some(p) => println!("config: {:?}", config::load_or_create(&p).map(|c| (p, c))),
-            None => eprintln!("APPDATA yok"),
-        }
-        // Spike: monitör başına farklı düz renk, 15 sn sonra temiz çıkış.
-        if let Err(e) = win::wallpaper::run(Some(15)) {
+        let cfg = match config::config_path().map(|p| config::load_or_create(&p)) {
+            Some(Ok(c)) => c,
+            Some(Err(e)) => {
+                eprintln!("config: {e}");
+                config::Config::default()
+            }
+            None => config::Config::default(),
+        };
+        let seed = args
+            .iter()
+            .position(|a| a == "--seed")
+            .and_then(|i| args.get(i + 1))
+            .and_then(|s| s.parse::<u64>().ok())
+            .unwrap_or_else(|| rng::Rng::from_os().next_u64());
+        let secs = args
+            .iter()
+            .position(|a| a == "--secs")
+            .and_then(|i| args.get(i + 1))
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(15);
+        println!("seed: {seed}");
+        if let Err(e) = win::wallpaper::run(Some(secs), cfg, seed) {
             eprintln!("run: {e}");
         }
     }

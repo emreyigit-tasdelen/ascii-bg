@@ -1,0 +1,180 @@
+//! Soyut renderer arayüzü: tek sınır (gerekirse yalnız bu modül D3D11'e taşınır).
+//! Kare: sahne geçişi (hücre dokusu) → ASCII geçişi (swapchain).
+
+pub mod ascii_pass;
+pub mod atlas;
+pub mod device;
+pub mod scene_pass;
+pub mod surface;
+
+use std::collections::HashMap;
+use std::time::Instant;
+use windows::Win32::Foundation::HWND;
+
+pub(crate) fn uniform_layout_entry(binding: u32, vis: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility: vis,
+        ty: wgpu::BindingType::Buffer {
+            ty: wgpu::BufferBindingType::Uniform,
+            has_dynamic_offset: false,
+            min_binding_size: None,
+        },
+        count: None,
+    }
+}
+
+/// Üç köşeli tam ekran üçgen (vs/fs giriş noktaları) için pipeline.
+pub(crate) fn fullscreen_pipeline(
+    device: &wgpu::Device,
+    label: &str,
+    wgsl: &str,
+    bgl: &wgpu::BindGroupLayout,
+    format: wgpu::TextureFormat,
+) -> wgpu::RenderPipeline {
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some(label),
+        source: wgpu::ShaderSource::Wgsl(wgsl.into()),
+    });
+    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+        label: Some(label),
+        bind_group_layouts: &[Some(bgl)],
+        immediate_size: 0,
+    });
+    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some(label),
+        layout: Some(&layout),
+        vertex: wgpu::VertexState {
+            module: &module,
+            entry_point: Some("vs"),
+            compilation_options: Default::default(),
+            buffers: &[],
+        },
+        primitive: Default::default(),
+        depth_stencil: None,
+        multisample: Default::default(),
+        fragment: Some(wgpu::FragmentState {
+            module: &module,
+            entry_point: Some("fs"),
+            compilation_options: Default::default(),
+            targets: &[Some(wgpu::ColorTargetState {
+                format,
+                blend: None,
+                write_mask: wgpu::ColorWrites::ALL,
+            })],
+        }),
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
+/// Hücre boyutu (px): taban × DPI ölçeği, en az 2.
+pub fn cell_px(base_w: u32, base_h: u32, scale: f32) -> (u32, u32) {
+    (((base_w as f32 * scale).round() as u32).max(2), ((base_h as f32 * scale).round() as u32).max(2))
+}
+
+/// Izgara boyutu: pencereyi örtecek hücre sayısı.
+pub fn grid_for(w: u32, h: u32, cell: (u32, u32)) -> (u32, u32) {
+    (w.div_ceil(cell.0).max(1), h.div_ceil(cell.1).max(1))
+}
+
+struct WinRender {
+    ws: surface::WindowSurface,
+    scene: scene_pass::ScenePass,
+    ascii: ascii_pass::AsciiPass,
+    size: (u32, u32),
+    scale: f32,
+}
+
+pub struct Renderer {
+    gpu: device::Gpu,
+    wins: HashMap<isize, WinRender>,
+    start: Instant,
+    seed: f32,
+    cell_base: (u32, u32),
+}
+
+/// Render edilecek pencere: tutamaç, piksel boyutu, DPI ölçeği.
+#[derive(Clone, Copy)]
+pub struct WinDesc {
+    pub hwnd: isize,
+    pub w: u32,
+    pub h: u32,
+    pub scale: f32,
+}
+
+impl Renderer {
+    /// İlk pencerenin yüzeyiyle uyumlu adapter seçilir.
+    pub fn new(gpu_pref: &str, first: HWND, seed: u64, cell_base: (u32, u32)) -> Result<Self, String> {
+        let instance = device::new_instance();
+        let probe = surface::create_surface(&instance, first)?;
+        let gpu = device::create(instance, gpu_pref, Some(&probe))?;
+        drop(probe);
+        Ok(Self {
+            gpu,
+            wins: HashMap::new(),
+            start: Instant::now(),
+            seed: (seed % 1000) as f32 * 0.137,
+            cell_base,
+        })
+    }
+
+    fn build_win(&self, d: &WinDesc) -> Result<WinRender, String> {
+        let surf = surface::create_surface(&self.gpu.instance, HWND(d.hwnd as *mut _))?;
+        let ws = surface::configure(surf, &self.gpu, d.w, d.h);
+        let cell = cell_px(self.cell_base.0, self.cell_base.1, d.scale);
+        let grid = grid_for(d.w, d.h, cell);
+        let atlas = atlas::build(&self.gpu.device, &self.gpu.queue, cell.0, cell.1);
+        let scene = scene_pass::ScenePass::new(&self.gpu.device, grid);
+        let ascii = ascii_pass::AsciiPass::new(&self.gpu.device, ws.config.format, &scene.view, &atlas, (d.w, d.h), cell, grid);
+        Ok(WinRender { ws, scene, ascii, size: (d.w, d.h), scale: d.scale })
+    }
+
+    /// Verilen pencere setini çizer; artık olmayanları (yüzeyleriyle) bırakır.
+    pub fn render(&mut self, descs: &[WinDesc]) {
+        self.wins.retain(|k, _| descs.iter().any(|d| d.hwnd == *k));
+        let t = self.start.elapsed().as_secs_f32();
+        for d in descs {
+            let stale = self.wins.get(&d.hwnd).is_none_or(|w| w.size != (d.w, d.h) || w.scale != d.scale);
+            if stale {
+                self.wins.remove(&d.hwnd);
+                match self.build_win(d) {
+                    Ok(w) => {
+                        self.wins.insert(d.hwnd, w);
+                    }
+                    Err(e) => {
+                        eprintln!("render: {e}");
+                        continue;
+                    }
+                }
+            }
+            let Some(w) = self.wins.get(&d.hwnd) else { continue };
+            let frame = match w.ws.surface.get_current_texture() {
+                wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+                _ => {
+                    self.wins.remove(&d.hwnd); // sonraki karede yeniden kurulur
+                    continue;
+                }
+            };
+            let view = frame.texture.create_view(&Default::default());
+            let mut enc = self.gpu.device.create_command_encoder(&Default::default());
+            w.scene.encode(&self.gpu.queue, &mut enc, t, self.seed);
+            w.ascii.encode(&self.gpu.queue, &mut enc, &view, t, self.seed);
+            self.gpu.queue.submit(Some(enc.finish()));
+            self.gpu.queue.present(frame);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cell_and_grid_math() {
+        assert_eq!(cell_px(6, 10, 1.0), (6, 10));
+        assert_eq!(cell_px(6, 10, 1.25), (8, 13));
+        assert_eq!(grid_for(1920, 1080, (6, 10)), (320, 108));
+        assert_eq!(grid_for(1921, 1081, (6, 10)), (321, 109));
+    }
+}

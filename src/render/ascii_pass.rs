@@ -1,0 +1,106 @@
+//! Geçiş 2: tam çözünürlükte glyph seçimi + atlas örnekleme.
+
+use super::atlas::{self, Atlas};
+use super::{fullscreen_pipeline, uniform_layout_entry};
+use wgpu::util::DeviceExt;
+
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct Uniforms {
+    a: [f32; 4],
+    b: [f32; 4],
+    c: [f32; 4],
+    table: [[u32; 4]; 16],
+}
+
+pub struct AsciiPass {
+    pipeline: wgpu::RenderPipeline,
+    ub: wgpu::Buffer,
+    bg: wgpu::BindGroup,
+    base: Uniforms,
+}
+
+fn tex_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility: wgpu::ShaderStages::FRAGMENT,
+        ty: wgpu::BindingType::Texture {
+            sample_type: wgpu::TextureSampleType::Float { filterable: false },
+            view_dimension: wgpu::TextureViewDimension::D2,
+            multisampled: false,
+        },
+        count: None,
+    }
+}
+
+impl AsciiPass {
+    pub fn new(
+        device: &wgpu::Device,
+        format: wgpu::TextureFormat,
+        scene: &wgpu::TextureView,
+        atlas: &Atlas,
+        res: (u32, u32),
+        cell: (u32, u32),
+        grid: (u32, u32),
+    ) -> Self {
+        let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("ascii_bgl"),
+            entries: &[uniform_layout_entry(0, wgpu::ShaderStages::FRAGMENT), tex_entry(1), tex_entry(2)],
+        });
+        let src = concat!(include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/ascii.wgsl"));
+        let pipeline = fullscreen_pipeline(device, "ascii", src, &bgl, format);
+        let t = atlas::glyph_table();
+        let mut table = [[0u32; 4]; 16];
+        for (i, v) in t.iter().enumerate() {
+            table[i / 4][i % 4] = *v;
+        }
+        let base = Uniforms {
+            a: [res.0 as f32, res.1 as f32, cell.0 as f32, cell.1 as f32],
+            b: [grid.0 as f32, grid.1 as f32, 0.0, 0.0],
+            c: [atlas::COLS as f32, atlas.glyph_w as f32, atlas.glyph_h as f32, 8.0],
+            table,
+        };
+        let ub = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("ascii_ub"),
+            contents: bytemuck::bytes_of(&base),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+        let bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("ascii_bg"),
+            layout: &bgl,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: ub.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(scene) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&atlas.view) },
+            ],
+        });
+        Self { pipeline, ub, bg, base }
+    }
+
+    pub fn encode(
+        &self,
+        queue: &wgpu::Queue,
+        enc: &mut wgpu::CommandEncoder,
+        target: &wgpu::TextureView,
+        time: f32,
+        seed: f32,
+    ) {
+        let mut u = self.base;
+        u.b[2] = time;
+        u.b[3] = seed;
+        queue.write_buffer(&self.ub, 0, bytemuck::bytes_of(&u));
+        let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("ascii_pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: target,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+            })],
+            ..Default::default()
+        });
+        pass.set_pipeline(&self.pipeline);
+        pass.set_bind_group(0, &self.bg, &[]);
+        pass.draw(0..3, 0..1);
+    }
+}

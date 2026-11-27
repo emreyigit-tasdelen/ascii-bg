@@ -1,0 +1,60 @@
+//! wgpu instance/adapter/device seçimi. Varsayılan güç tercihi LowPower; ayrık GPU'yu
+//! kendiliğinden uyandırmayız (NvOptimusEnablement vb. dışa aktarılmaz).
+
+use std::sync::Arc;
+
+pub struct Gpu {
+    pub instance: wgpu::Instance,
+    pub adapter: wgpu::Adapter,
+    pub device: Arc<wgpu::Device>,
+    pub queue: Arc<wgpu::Queue>,
+}
+
+/// `gpu`: "auto" | "integrated" | "discrete".
+pub fn power_preference(gpu: &str) -> wgpu::PowerPreference {
+    match gpu {
+        "discrete" => wgpu::PowerPreference::HighPerformance,
+        _ => wgpu::PowerPreference::LowPower,
+    }
+}
+
+pub fn new_instance() -> wgpu::Instance {
+    let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+    desc.backends = wgpu::Backends::DX12 | wgpu::Backends::VULKAN;
+    wgpu::Instance::new(desc)
+}
+
+/// Adapter ve cihazı ister. Uygun adapter yoksa açık hata mesajı döner.
+pub fn create(
+    instance: wgpu::Instance,
+    gpu: &str,
+    compatible: Option<&wgpu::Surface<'_>>,
+) -> Result<Gpu, String> {
+    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: power_preference(gpu),
+        compatible_surface: compatible,
+        force_fallback_adapter: false,
+        ..Default::default()
+    }))
+    .map_err(|e| format!("uygun GPU adaptoru bulunamadi: {e}"))?;
+    let info = adapter.get_info();
+    println!("gpu: {} ({:?}, {:?})", info.name, info.device_type, info.backend);
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        label: Some("ascii-bg"),
+        ..Default::default()
+    }))
+    .map_err(|e| format!("GPU cihazi olusturulamadi: {e}"))?;
+    Ok(Gpu { instance, adapter, device: Arc::new(device), queue: Arc::new(queue) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn power_preference_mapping() {
+        assert_eq!(power_preference("auto"), wgpu::PowerPreference::LowPower);
+        assert_eq!(power_preference("integrated"), wgpu::PowerPreference::LowPower);
+        assert_eq!(power_preference("discrete"), wgpu::PowerPreference::HighPerformance);
+    }
+}
