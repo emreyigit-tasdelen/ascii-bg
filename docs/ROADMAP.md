@@ -48,7 +48,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T1.8 Sabit adımlı sim döngüsü ve Scene trait
   Dosyalar: src/sim/mod.rs | Bağımlılık: T1.7, T1.6 | Model: Sonnet
   Kabul: 30 Hz sabit adım, çizimden bağımsız; birim test: dt birikimi.
-- [ ] T1.9 Duraklatma kuralları (tam ekran, kilit, ekran kapalı, pil tasarrufu), olay güdümlü
+- [x] T1.9 Duraklatma kuralları (tam ekran, kilit, ekran kapalı, pil tasarrufu), olay güdümlü
   Dosyalar: src/win/power.rs | Bağımlılık: T1.2 | Model: Opus
   Kabul: tam ekran uygulamada o monitör durur; hepsi duruyorsa sim de durur; duraklatılmışken CPU ~%0 (bench).
 - [ ] T1.10 Frame blend + bloom (config'den aç/kapa)

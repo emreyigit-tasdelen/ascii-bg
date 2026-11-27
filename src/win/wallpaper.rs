@@ -4,6 +4,8 @@
 use crate::config::Config;
 use crate::render::{Renderer, WinDesc};
 use crate::sim::{NullScene, Scene, Stepper};
+use crate::win::power;
+use std::sync::atomic::Ordering;
 use crate::world::World;
 use std::time::Instant;
 use crate::win::desktop::{self, Target};
@@ -13,6 +15,7 @@ use windows::core::w;
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{CreateSolidBrush, DeleteObject, FillRect, ScreenToClient, HDC};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::Power::POWERBROADCAST_SETTING;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub type Rect = (i32, i32, i32, i32);
@@ -44,6 +47,9 @@ struct State {
     world: World,
     sim: Option<Sim>,
     fake: Option<Vec<MonitorInfo>>,
+    ctl: isize,
+    timer_on: bool,
+    interval_ms: u32,
 }
 static STATE: Mutex<State> = Mutex::new(State {
     wins: Vec::new(),
@@ -53,9 +59,14 @@ static STATE: Mutex<State> = Mutex::new(State {
     world: World { rects: Vec::new() },
     sim: None,
     fake: None,
+    ctl: 0,
+    timer_on: false,
+    interval_ms: 0,
 });
 
 const RENDER_TIMER: usize = 2;
+const WTS_SESSION_LOCK: u32 = 7;
+const WTS_SESSION_UNLOCK: u32 = 8;
 
 #[derive(Debug, PartialEq)]
 pub struct Plan {
@@ -107,6 +118,27 @@ unsafe extern "system" fn control_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                 eprintln!("rebuild: {e}");
             }
             LRESULT(0)
+        }
+        power::WM_REEVAL => {
+            reeval();
+            LRESULT(0)
+        }
+        WM_WTSSESSION_CHANGE => {
+            match wp.0 as u32 {
+                WTS_SESSION_LOCK => power::SESSION_LOCKED.store(true, Ordering::Relaxed),
+                WTS_SESSION_UNLOCK => power::SESSION_LOCKED.store(false, Ordering::Relaxed),
+                _ => {}
+            }
+            reeval();
+            LRESULT(0)
+        }
+        WM_POWERBROADCAST => {
+            if wp.0 as u32 == PBT_POWERSETTINGCHANGE && lp.0 != 0 {
+                let ps = &*(lp.0 as *const POWERBROADCAST_SETTING);
+                power::DISPLAY_OFF.store(ps.Data[0] == 0, Ordering::Relaxed);
+                reeval();
+            }
+            LRESULT(1)
         }
         WM_TIMER => {
             if wp.0 == RENDER_TIMER {
@@ -238,6 +270,49 @@ fn destroy_all() {
     }
 }
 
+/// Pencere başına duraklatma bayrakları ve genel duraklatma (kilit/ekran kapalı).
+fn pause_flags(st: &State) -> (Vec<bool>, bool) {
+    let global = power::SESSION_LOCKED.load(Ordering::Relaxed) || power::DISPLAY_OFF.load(Ordering::Relaxed);
+    let per = if st.fake.is_some() {
+        vec![false; st.wins.len()]
+    } else {
+        let rects: Vec<Rect> = st.wins.iter().map(|w| w.rect).collect();
+        power::fullscreen_flags(&rects)
+    };
+    (per, global)
+}
+
+fn frame_interval(cfg: &Config) -> u32 {
+    let cap = if power::battery_saver() { (cfg.fps_cap / 2).max(5) } else { cfg.fps_cap };
+    (1000 / cap.max(1)).max(1)
+}
+
+/// Olay sonrası: çizim zamanlayıcısını gerektiği gibi kur/durdur (duraklatılmışken olay bekler).
+fn reeval() {
+    let Ok(mut st) = STATE.lock() else { return };
+    if st.ctl == 0 {
+        return;
+    }
+    let ctl = HWND(st.ctl as *mut _);
+    let (per, global) = pause_flags(&st);
+    let run = !global && per.iter().any(|p| !p);
+    let want_ms = frame_interval(&st.cfg);
+    // SAFETY: ctl bu modülde yaratıldı.
+    unsafe {
+        if run && (!st.timer_on || st.interval_ms != want_ms) {
+            SetTimer(Some(ctl), RENDER_TIMER, want_ms, None);
+            st.timer_on = true;
+            st.interval_ms = want_ms;
+            if let Some(sim) = st.sim.as_mut() {
+                sim.last = Instant::now(); // duraklamadan sonra adım patlaması olmasın
+            }
+        } else if !run && st.timer_on {
+            let _ = KillTimer(Some(ctl), RENDER_TIMER);
+            st.timer_on = false;
+        }
+    }
+}
+
 fn render_frame() {
     let Ok(mut st) = STATE.lock() else { return };
     if st.wins.is_empty() {
@@ -266,10 +341,22 @@ fn render_frame() {
             sim.scene.step(sim.stepper.dt(), &st.world);
         }
     }
+    let (per, global) = pause_flags(st);
+    if global || per.iter().all(|p| *p) {
+        // Hepsi duraklı: zamanlayıcıyı durdur, olay (WM_REEVAL) bekle.
+        // SAFETY: ctl bu modülde yaratıldı.
+        unsafe {
+            let _ = KillTimer(Some(HWND(st.ctl as *mut _)), RENDER_TIMER);
+        }
+        st.timer_on = false;
+        return;
+    }
     let descs: Vec<WinDesc> = st
         .wins
         .iter()
-        .map(|w| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale })
+        .zip(per.iter())
+        .filter(|(_, p)| !**p)
+        .map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale })
         .collect();
     if let Some(r) = st.renderer.as_mut() {
         r.render(&descs);
@@ -331,8 +418,11 @@ pub fn run(
         )
         .map_err(|e| e.to_string())?;
         rebuild()?;
-        let frame_ms = (1000 / cfg.fps_cap.max(1)).max(1);
-        SetTimer(Some(ctl), RENDER_TIMER, frame_ms, None);
+        if let Ok(mut st) = STATE.lock() {
+            st.ctl = ctl.0 as isize;
+        }
+        power::register(ctl);
+        reeval();
         if let Some(s) = secs {
             SetTimer(Some(ctl), 1, s * 1000, None);
         }
@@ -341,6 +431,7 @@ pub fn run(
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+        power::unregister();
         let _ = DestroyWindow(ctl);
     }
     destroy_all();
