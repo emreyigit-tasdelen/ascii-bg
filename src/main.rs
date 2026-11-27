@@ -45,7 +45,7 @@ fn main() {
         .position(|a| a == "--bench")
         .and_then(|i| args.get(i + 1))
         .and_then(|s| s.parse::<usize>().ok());
-    if has("--embed-test") || bench.is_some() {
+    {
         if !win::single_instance() {
             eprintln!("baska bir ornek zaten calisiyor");
             return;
@@ -71,12 +71,14 @@ fn main() {
             .and_then(|i| args.get(i + 1))
             .and_then(|s| s.parse::<u64>().ok())
             .unwrap_or_else(|| rng::Rng::from_os().next_u64());
+        // Bayraksız (normal) çalıştırma süresizdir; yalnız test kipleri varsayılan süreyle biter.
+        let test_mode = has("--embed-test") || bench.is_some();
         let secs = args
             .iter()
             .position(|a| a == "--secs")
             .and_then(|i| args.get(i + 1))
             .and_then(|s| s.parse::<u32>().ok())
-            .unwrap_or(if bench.is_some() { 300 } else { 15 });
+            .or(if bench.is_some() { Some(300) } else if test_mode { Some(15) } else { None });
         let fake = match args.iter().position(|a| a == "--fake-monitors").and_then(|i| args.get(i + 1)) {
             Some(s) => match world::parse_fake_monitors(s) {
                 Ok(v) => Some(v),
@@ -88,7 +90,7 @@ fn main() {
             None => None,
         };
         println!("seed: {seed}");
-        if let Err(e) = win::wallpaper::run(Some(secs), cfg, seed, fake, bench) {
+        if let Err(e) = win::wallpaper::run(secs, cfg, seed, fake, bench) {
             eprintln!("run: {e}");
         }
     }
