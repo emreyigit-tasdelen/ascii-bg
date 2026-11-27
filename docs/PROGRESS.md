@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-F6 bitti; kalan: kullanıcı görsel kontrolü + push onayı (docs/ROADMAP.md)
+F7 T7.1 bitti (kenar yönlü glif); kalan: kullanıcı görsel kontrolü + push onayı (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -42,3 +42,4 @@ F6 bitti; kalan: kullanıcı görsel kontrolü + push onayı (docs/ROADMAP.md)
 - Temizlik: kare basina WinDesc Vec tahsisi kaldirildi (State.descs yeniden kullanilir)
 - Temizlik: pencere olusturma src/win/window.rs'e tasindi (wallpaper.rs 298 satir); bench 600: ort 21.4 ms, p99 35.7, CPU %32, RAM 211 MB (2 pencere; D22 ile uyumlu: 2 monitorde <=230 MB; onceki "190" notu hataliydi)
 - Duzeltme: bayraksiz calistirma artik masaustune gomulup suresiz calisir (onceden sadece monitorleri yazip cikiyordu). Normal mod (30 fps, 2 monitor): ~%7,7 tek cekirdek (~%0,6 toplam, 12 mantiksal), RAM ~200 MB
+- T7.1: kenar yonlu glif (ascii.wgsl, Sobel -|/\); bench 600: ort 17.1 ms, p99 33.8, CPU %25.9, RAM 208 MB. Sekil eslestirme yapilmadi (sahne dokusu hucre basina 1 texel; alt-hucre cozunurluk gerekir)

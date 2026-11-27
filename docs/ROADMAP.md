@@ -143,3 +143,8 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T6.3 Tüm sahnelerin PERF.md tablosu (iki GPU, pil/priz) ve README görselleri
   Dosyalar: docs/PERF.md, README.md | Bağımlılık: T6.2 | Model: Haiku
   Kabul: tablo dolu; görseller kullanıcının kendi kaydı; GitHub release (onaylı). Tag v1.0.
+
+## F7 Glif kalitesi
+- [x] T7.1 Kenar yönlü glif (Sobel, - | / \) ascii.wgsl'de
+  Dosyalar: shaders/ascii.wgsl | Bağımlılık: T6.3 | Model: Sonnet
+  Kabul: build+clippy+test temiz; bench 600 ort <= 22 ms (ölçüm 17.1 ms). Görsel kontrol kullanıcıda.

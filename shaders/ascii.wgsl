@@ -34,6 +34,31 @@ fn table_at(i: u32) -> u32 {
     return v.w;
 }
 
+fn dens(c: vec2<i32>, grid: vec2<i32>) -> f32 {
+    return textureLoad(scene, clamp(c, vec2<i32>(0), grid - vec2<i32>(1)), 0).a;
+}
+
+// 0 = kenar yok; aksi halde ASCII kodu.
+fn edge_glyph(c: vec2<i32>, grid: vec2<i32>) -> u32 {
+    let tl = dens(c + vec2<i32>(-1, -1), grid);
+    let tc = dens(c + vec2<i32>(0, -1), grid);
+    let tr = dens(c + vec2<i32>(1, -1), grid);
+    let ml = dens(c + vec2<i32>(-1, 0), grid);
+    let mr = dens(c + vec2<i32>(1, 0), grid);
+    let bl = dens(c + vec2<i32>(-1, 1), grid);
+    let bc = dens(c + vec2<i32>(0, 1), grid);
+    let br = dens(c + vec2<i32>(1, 1), grid);
+    let gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+    let gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
+    let ax = abs(gx);
+    let ay = abs(gy);
+    if (max(ax, ay) < 1.0) { return 0u; }
+    if (ay < 0.414 * ax) { return 124u; } // |
+    if (ax < 0.414 * ay) { return 45u; }  // -
+    if (gx * gy > 0.0) { return 47u; }    // /
+    return 92u;                           // \
+}
+
 @fragment
 fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let cell_px = u.a.zw;
@@ -46,6 +71,11 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let h = hash21(vec2<f32>(f32(cell.x) + u.b.w, f32(cell.y)) + bin * 0.37);
     let variant = min(u32(h * 3.0), 2u);
     var gi = table_at(cls * 3u + variant);
+    // Kenar yönlü glif: komşu yoğunluklardan Sobel; kenara dik yönde - | / \ seç.
+    if (cls > 1u) {
+        let e = edge_glyph(cell, grid);
+        if (e != 0u) { gi = e - 32u; }
+    }
     var ova = 1.0;
     for (var s = 0u; s < 2u; s = s + 1u) {
         let o = u.ov_p[s];
