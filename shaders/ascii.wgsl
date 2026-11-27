@@ -65,13 +65,17 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let cell_px = u.a.zw;
     let cell = vec2<i32>(floor(pos.xy / cell_px));
     let grid = vec2<i32>(u.b.xy);
-    let bg = mix(vec3<f32>(0.02, 0.024, 0.04), vec3<f32>(0.0), u.d.x);
+    let lvl = u32(u.d.x + 0.5);
+    let bg = mix(vec3<f32>(0.02, 0.024, 0.04), vec3<f32>(0.0), f32(min(lvl, 1u)));
     if (cell.x >= grid.x || cell.y >= grid.y) { return vec4<f32>(bg, 1.0); }
     var sc = textureLoad(scene, cell, 0);
-    if (u.d.x > 0.5) {
-        // OLED: sönük hücreler tamamen kapanır, parlaklık eşikten sonra yumuşak açılır.
-        let l = max(sc.r, max(sc.g, sc.b));
-        sc = vec4<f32>(sc.rgb * smoothstep(0.06, 0.22, l), sc.a);
+    if (lvl > 0u) {
+        // OLED derece 1 hafif, 2 orta, 3 tam siyah: sönük hücreler eşikte kapanır.
+        var th = vec2<f32>(0.01, 0.05);
+        if (lvl == 2u) { th = vec2<f32>(0.03, 0.10); }
+        if (lvl >= 3u) { th = vec2<f32>(0.06, 0.20); }
+        let l = max(sc.r, max(sc.g, sc.b)) * sc.a;
+        sc = vec4<f32>(sc.rgb * smoothstep(th.x, th.y, l), sc.a);
     }
     let cls = u32(clamp(sc.a, 0.0, 0.999) * 21.0);
     let bin = floor(u.b.z * u.c.w);

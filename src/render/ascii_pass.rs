@@ -102,12 +102,12 @@ impl AsciiPass {
         target: &wgpu::TextureView,
         time: f32,
         seed: f32,
-        oled: bool,
+        oled: u32,
     ) {
         let mut u = self.base;
         u.b[2] = time;
         u.b[3] = seed;
-        u.d[0] = oled as u8 as f32;
+        u.d[0] = oled as f32;
         queue.write_buffer(&self.ub, 0, bytemuck::bytes_of(&u));
         let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("ascii_pass"),

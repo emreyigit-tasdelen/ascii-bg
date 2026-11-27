@@ -44,3 +44,4 @@ F7 T7.1 (kenar glifi) ve T7.3 (OLED) bitti; kalan: kullanıcı görsel kontrolü
 - Duzeltme: bayraksiz calistirma artik masaustune gomulup suresiz calisir (onceden sadece monitorleri yazip cikiyordu). Normal mod (30 fps, 2 monitor): ~%7,7 tek cekirdek (~%0,6 toplam, 12 mantiksal), RAM ~200 MB
 - T7.1: kenar yonlu glif (ascii.wgsl, Sobel -|/\); bench 600: ort 17.1 ms, p99 33.8, CPU %25.9, RAM 208 MB. Sekil eslestirme yapilmadi (sahne dokusu hucre basina 1 texel; alt-hucre cozunurluk gerekir)
 - T7.3: OLED modu (config oled=false varsayilan, tepsi 'OLED (saf siyah)'): zemin 0, sonuk hucreler smoothstep(0.06,0.22) ile kapanir. Olcum: oled aciksa piksellerin %78'i <6, kapaliyken %0. Su dokusu hala cok soluk gorunebilir; esik ayarlanabilir
+- T7.3b: OLED 4 dereceye bolundu (oled=0..3, tepsi 'OLED: kapali/hafif/orta/tam siyah'); esik hucre parlakligi x yogunluk. Olcum ort maks-kanal 20,5 (kapali) -> 12,4 / 7,6 / 3,3. Derece 3'te zemin saf siyah, balik/kabarcik/yosun net
