@@ -107,7 +107,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T3.7 Yosun yeme (acıkma, ısırma, yeniden büyüme) ve %5 kapısı
   Dosyalar: src/sim/algae.rs, src/config.rs | Bağımlılık: T3.6, T3.2 | Model: Sonnet
   Kabul: maliyet %5'i aşarsa algae_eating varsayılan kapalı; PERF.md satırı.
-- [ ] T3.8 Kabarcıklar, kum zemin, kostik ışık
+- [x] T3.8 Kabarcıklar, kum zemin, kostik ışık
   Dosyalar: shaders/aquarium.wgsl | Bağımlılık: T3.3 | Model: Sonnet
   Kabul: bench bütçe içinde. Tag v0.3-aquarium.
 

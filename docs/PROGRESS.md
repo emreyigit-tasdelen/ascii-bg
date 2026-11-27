@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-T3.8 (docs/ROADMAP.md)
+T4.1 (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -32,3 +32,4 @@ T3.8 (docs/ROADMAP.md)
 - T3.5: desen (kohaku/sanke/showa/ogon/japon/beta, UV esikli gurultu), goz, agiz, pul parilitisi; goruntude kirmizi yama, mor beta, altin ogon, goz goruldu
 - T3.6: sim/algae.rs verlet yosun (kok sabit, uzunluk kisiti, akinti + balik dalgasi), shader'da yesil seritler; 2 birim test; ekranda goruldu
 - T3.7: yosun yeme (hunger, hedef ucu, isirik=segment azalir, 8 sn'de geri buyur), config algae_eating (varsayilan acik); birim test
+- T3.8: kabarciklar, kum zemin, kostik isik (aquarium.wgsl); goruntude goruldu; bench ort 18.5 ms. v0.3-aquarium yerel tag

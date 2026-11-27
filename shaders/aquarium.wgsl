@@ -58,6 +58,35 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let vy = pos.y / s.a.y;
     var b = 0.05 + 0.05 * (1.0 - vy) + 0.03 * fbm(vec2<f32>(pos.x * 0.03 + s.a.z * 0.15, pos.y * 0.05));
     var col = vec3<f32>(0.1, 0.35, 0.6);
+    // Kostik ışık: kayan iki gürültü katmanının kesiştiği ince parlak ağ (yüzeye yakın daha güçlü).
+    let cq = pos.xy * 0.045;
+    let c1 = fbm(cq + vec2<f32>(s.a.z * 0.10, s.a.z * 0.06));
+    let c2 = fbm(cq * 1.3 - vec2<f32>(s.a.z * 0.07, -s.a.z * 0.09) + 9.0);
+    let caus = pow(1.0 - abs(c1 - c2) * 3.2, 6.0);
+    b = b + clamp(caus, 0.0, 1.0) * 0.10 * (1.0 - 0.6 * vy);
+    // Kum zemin: alt %6, ince noktalı doku.
+    let sand_top = s.a.y * 0.94;
+    if (pos.y > sand_top) {
+        let k = (pos.y - sand_top) / (s.a.y - sand_top);
+        let grain = hash21(floor(pos.xy * 1.0) + 3.0);
+        b = 0.12 + 0.18 * grain + 0.1 * caus * (1.0 - k);
+        col = vec3<f32>(0.85, 0.75, 0.5);
+    }
+    // Kabarcıklar: sütun başına yükselen halkalar (hash'ten yatay konum, hız, faz).
+    for (var bi = 0u; bi < 10u; bi = bi + 1u) {
+        let h1 = hash21(vec2<f32>(f32(bi) * 7.7, s.a.w));
+        let h2 = hash21(vec2<f32>(f32(bi) * 3.1, s.a.w + 5.0));
+        let spd = 0.03 + 0.05 * h2;
+        let ph = fract(s.a.z * spd + h1 * 5.0);
+        let bx = h1 * s.a.x + sin(s.a.z * 0.8 + h2 * 20.0) * 3.0;
+        let by = s.a.y * (1.0 - ph);
+        let rr = 1.2 + 1.5 * h2;
+        let d = length(pos.xy - vec2<f32>(bx, by));
+        if (abs(d - rr) < 0.7 && by < sand_top) {
+            b = max(b, 0.55);
+            col = vec3<f32>(0.7, 0.9, 1.0);
+        }
+    }
     var best_z = 2.0;
     // Yosunlar: köke doğru ince, yeşil, balıkların arkasında.
     let na = u32(fb.hdr.w);
