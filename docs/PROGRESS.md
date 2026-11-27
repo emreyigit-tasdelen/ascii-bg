@@ -33,3 +33,4 @@ T4.1 (docs/ROADMAP.md)
 - T3.6: sim/algae.rs verlet yosun (kok sabit, uzunluk kisiti, akinti + balik dalgasi), shader'da yesil seritler; 2 birim test; ekranda goruldu
 - T3.7: yosun yeme (hunger, hedef ucu, isirik=segment azalir, 8 sn'de geri buyur), config algae_eating (varsayilan acik); birim test
 - T3.8: kabarciklar, kum zemin, kostik isik (aquarium.wgsl); goruntude goruldu; bench ort 18.5 ms. v0.3-aquarium yerel tag
+- RAM: D22 ile butce taban+pencere basina olarak yeniden tanimlandi (olculen taban 134 MB); asim durumu kapandi

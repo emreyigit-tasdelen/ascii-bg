@@ -87,3 +87,8 @@ Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yen
 ## D21 Yüzey: DirectComposition görseli (DX12)
 - Gerekçe: Progman çocuk pencerede HWND swapchain'i (DX12/Vulkan) ekrana yansımadı; IDCompositionVisual + `Commit` ile göründü. Z-sırası: DefView > bizim pencere > WorkerW (`SetWindowPos` insert-after = altına koyar).
 - Reddedilen: HWND swapchain, GDI readback. Vulkan yalnız `ASCIIBG_BACKEND=vulkan` ile deneysel.
+
+## D22 RAM bütçesi: taban + pencere başına
+- Ölçüm (Iris Xe, DX12, aquarium): 640x360 tek pencere 134 MB, 1920x1080 156 MB, 2560x1440+1920x1080 ~198 MB. Çalışma kümesi taban ≈130 MB (DX12 çalışma zamanı + wgpu + sürücü gölge derleyicisi); iGPU dokuları süreç belleğinde sayılır, ≈ 3 tam çözünürlüklü doku + swapchain.
+- Karar: eski "≤100 MB" hedefi bu yığınla ulaşılamaz. Yeni bütçe: ≤150 MB taban + ≤ ~40 MB / ek 1080p-eşdeğeri pencere (2 monitörde ≲ 230 MB). Kalite kademesi 2 (blend kapalı) bir tam çözünürlüklü dokuyu serbest bırakır.
+- Reddedilen: yarım çözünürlüklü post dokusu (ASCII metin keskinliği bozulur), D3D11/OpenGL'e geçiş (ADR kapsamı dışı; taban yine sürücüye bağlı).
