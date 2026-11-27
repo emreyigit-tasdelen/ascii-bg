@@ -132,6 +132,8 @@ pub(super) fn render_frame() {
         (1, Genome::from_seed(st.seed, &st.cfg.blackhole).params())
     } else if st.cfg.scene == "aquarium" {
         (2, [[0.0; 4]; 2])
+    } else if st.cfg.scene == "stars" {
+        (3, [[0.0; 4]; 2])
     } else {
         (0, [[0.0; 4]; 2])
     };

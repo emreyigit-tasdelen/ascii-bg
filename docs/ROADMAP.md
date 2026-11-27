@@ -112,7 +112,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
   Kabul: bench bütçe içinde. Tag v0.3-aquarium.
 
 ## F4 Yıldızlar
-- [ ] T4.1 Paralaks katmanları, parıldama, renk sıcaklığı (karadelik others ile ortak kod)
+- [x] T4.1 Paralaks katmanları, parıldama, renk sıcaklığı (karadelik others ile ortak kod)
   Dosyalar: shaders/stars.wgsl, src/sim/stars.rs | Bağımlılık: T1.12 | Model: Sonnet
   Kabul: dünya koordinatında sürekli kayma; bench ≪ 2 ms.
 - [ ] T4.2 Samanyolu bandı + bulutsu

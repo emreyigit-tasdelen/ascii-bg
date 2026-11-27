@@ -23,7 +23,7 @@ pub struct ScenePass {
 }
 
 impl ScenePass {
-    /// `kind`: 0 test sahnesi, 1 karadelik, 2 akvaryum.
+    /// `kind`: 0 test sahnesi, 1 karadelik, 2 akvaryum, 3 yıldızlar.
     pub fn new(device: &wgpu::Device, grid: (u32, u32), res: (u32, u32), cell: (u32, u32), kind: u32) -> Self {
         let format = wgpu::TextureFormat::Rgba8Unorm;
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -33,6 +33,7 @@ impl ScenePass {
         let src: String = match kind {
             1 => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/blackhole.wgsl")].concat(),
             2 => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/aquarium.wgsl")].concat(),
+            3 => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/stars.wgsl")].concat(),
             _ => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/scene_test.wgsl")].concat(),
         };
         let pipeline = fullscreen_pipeline(device, "scene", &src, &bgl, format);
@@ -81,10 +82,10 @@ impl ScenePass {
         u[12..16].copy_from_slice(&params[1]);
         u[16..20].copy_from_slice(&flags);
         queue.write_buffer(&self.ub, 0, bytemuck::bytes_of(&u));
+        use crate::sim::{aquarium as aq, algae};
+        let (nf, na) = ((fish.count & 255) as usize, (fish.count >> 8) as usize);
+        queue.write_buffer(&self.fb, 0, bytemuck::bytes_of(&[fish.origin.0, fish.origin.1, nf as f32, na as f32]));
         if fish.count > 0 {
-            use crate::sim::{aquarium as aq, algae};
-            let (nf, na) = ((fish.count & 255) as usize, (fish.count >> 8) as usize);
-            queue.write_buffer(&self.fb, 0, bytemuck::bytes_of(&[fish.origin.0, fish.origin.1, nf as f32, na as f32]));
             queue.write_buffer(&self.fb, 16, bytemuck::cast_slice(&fish.data[..nf * aq::VEC4_PER_FISH * 4]));
             let off = (16 + aq::FISH_LEN * 4) as u64;
             queue.write_buffer(&self.fb, off, bytemuck::cast_slice(&fish.data[aq::FISH_LEN..aq::FISH_LEN + na * algae::VEC4_PER_CHAIN * 4]));
