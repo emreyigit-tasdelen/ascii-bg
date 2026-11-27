@@ -148,3 +148,6 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T7.1 Kenar yönlü glif (Sobel, - | / \) ascii.wgsl'de
   Dosyalar: shaders/ascii.wgsl | Bağımlılık: T6.3 | Model: Sonnet
   Kabul: build+clippy+test temiz; bench 600 ort <= 22 ms (ölçüm 17.1 ms). Görsel kontrol kullanıcıda.
+- [x] T7.3 OLED/AMOLED modu (config oled, tepsi anahtarı): zemin saf siyah, sönük hücreler kapanır
+  Dosyalar: shaders/ascii.wgsl, src/config.rs, src/win/tray.rs, src/render/ | Bağımlılık: T7.1 | Model: Sonnet
+  Kabul: oled=true iken ekran görüntüsünde piksellerin >%70'i <6 (ölçüm %78; kapalıyken %0). Varsayılan kapalı.

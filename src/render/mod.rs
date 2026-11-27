@@ -101,6 +101,8 @@ pub struct Renderer {
     fx: (bool, bool),
     /// HUD: açık mı, sahne adı, öğe sayısı (win katmanı doldurur).
     pub hud: (bool, &'static str, u32),
+    /// OLED modu: saf siyah zemin.
+    pub oled: bool,
     /// Balık paketi (sim doldurur) ve sayısı; açılışta ayrılır.
     pub fish: (Vec<f32>, u32),
     /// Sahne seçimi: (tür, genom parametreleri, diğer monitörlerde yıldız).
@@ -141,6 +143,7 @@ impl Renderer {
             cell_base,
             fx,
             hud: (false, "", 0),
+            oled: false,
             fish: (vec![0.0; crate::sim::aquarium::PACK_LEN], 0),
             scene: (0, [[0.0; 4]; 2], false, [-1.0; 2]),
             fps_frames: 0,
@@ -233,7 +236,7 @@ impl Renderer {
             let flags = [d.main as u32 as f32, self.scene.2 as u32 as f32, self.scene.3[0], self.scene.3[1]];
             let fd = scene_pass::FishData { origin: (d.origin.0 as f32, d.origin.1 as f32), count: self.fish.1, data: &self.fish.0 };
             w.scene.encode(&self.gpu.queue, &mut enc, (t, self.seed), &self.scene.1, flags, &fd);
-            w.ascii.encode(&self.gpu.queue, &mut enc, &w.post.cur_view, t, self.seed);
+            w.ascii.encode(&self.gpu.queue, &mut enc, &w.post.cur_view, t, self.seed, self.oled);
             w.post.encode(&mut enc, &frame.texture);
             self.gpu.queue.submit(Some(enc.finish()));
             self.gpu.queue.present(frame);

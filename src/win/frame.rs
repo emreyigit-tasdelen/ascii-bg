@@ -124,6 +124,7 @@ pub(super) fn render_frame() {
     descs.extend(st.wins.iter().zip(per.iter()).filter(|(_, p)| !**p).map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale, sig: sig_on && Some(w.hwnd) == sig_hwnd, main: Some(w.hwnd) == main_hwnd, origin: (w.rect.0, w.rect.1) }));
     let hud_name = tray::SCENES.iter().copied().find(|n| *n == st.cfg.scene).unwrap_or("");
     let hud_on = st.cfg.hud;
+    let oled_on = st.cfg.oled;
     let (kind, params) = if st.cfg.scene == "blackhole" {
         (1, Genome::from_seed(st.seed, &st.cfg.blackhole).params())
     } else if st.cfg.scene == "aquarium" {
@@ -140,6 +141,7 @@ pub(super) fn render_frame() {
     let t0 = Instant::now();
     if let Some(r) = st.renderer.as_mut() {
         r.hud = (hud_on, hud_name, 0);
+        r.oled = oled_on;
         r.set_scene(kind, params, others_on, events);
         r.fish.1 = st.sim.as_ref().map_or(0, |s| s.scene.pack(&mut r.fish.0));
         r.render(&descs);

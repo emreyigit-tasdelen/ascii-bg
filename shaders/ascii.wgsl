@@ -6,6 +6,7 @@ struct U {
     table: array<vec4<u32>, 16>, // 21 sınıf x 3 varyant -> atlas indeksi
     ov_p: array<vec4<f32>, 2>, // yer paylaşımı: col, row, len, alpha
     ov_t: array<vec4<u32>, 4>, // 2 yuva x 32 bayt metin
+    d: vec4<f32>, // x = oled
 };
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var scene: texture_2d<f32>;
@@ -64,8 +65,14 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let cell_px = u.a.zw;
     let cell = vec2<i32>(floor(pos.xy / cell_px));
     let grid = vec2<i32>(u.b.xy);
-    if (cell.x >= grid.x || cell.y >= grid.y) { return vec4<f32>(0.02, 0.024, 0.04, 1.0); }
+    let bg = mix(vec3<f32>(0.02, 0.024, 0.04), vec3<f32>(0.0), u.d.x);
+    if (cell.x >= grid.x || cell.y >= grid.y) { return vec4<f32>(bg, 1.0); }
     var sc = textureLoad(scene, cell, 0);
+    if (u.d.x > 0.5) {
+        // OLED: sönük hücreler tamamen kapanır, parlaklık eşikten sonra yumuşak açılır.
+        let l = max(sc.r, max(sc.g, sc.b));
+        sc = vec4<f32>(sc.rgb * smoothstep(0.06, 0.22, l), sc.a);
+    }
     let cls = u32(clamp(sc.a, 0.0, 0.999) * 21.0);
     let bin = floor(u.b.z * u.c.w);
     let h = hash21(vec2<f32>(f32(cell.x) + u.b.w, f32(cell.y)) + bin * 0.37);
@@ -95,6 +102,5 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let local = pos.xy - vec2<f32>(cell) * cell_px;
     let lp = vec2<i32>(vec2<f32>(gx, gy) + clamp(local, vec2<f32>(0.0), vec2<f32>(gw - 1.0, gh - 1.0)));
     let cov = textureLoad(atlas, lp, 0).r;
-    let bg = vec3<f32>(0.02, 0.024, 0.04);
     return vec4<f32>(mix(bg, sc.rgb, cov * ova), 1.0);
 }

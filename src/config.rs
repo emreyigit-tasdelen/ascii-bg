@@ -49,6 +49,8 @@ pub struct Config {
     pub blend: bool,
     pub bloom: bool,
     pub hud: bool,
+    /// OLED/AMOLED: zemin saf siyah, sönük hücreler tamamen kapalı (piksel söner).
+    pub oled: bool,
     /// Akvaryum: balıklar yosun yer (maliyet kapısı: PERF.md).
     pub algae_eating: bool,
     pub blackhole: BlackholeCfg,
@@ -67,6 +69,7 @@ impl Config {
         blend: true,
         bloom: false,
         hud: false,
+        oled: false,
         algae_eating: true,
         blackhole: BlackholeCfg::DEFAULT,
         lanterns: LanternsCfg { scenery: false, reflection: false },

@@ -14,6 +14,7 @@ const UID: u32 = 1;
 const ID_SCENE0: u32 = 100;
 const ID_HUD: u32 = 110;
 const ID_SIG: u32 = 111;
+const ID_OLED: u32 = 113;
 const ID_AUTO: u32 = 112;
 const ID_QUIT: u32 = 199;
 
@@ -69,6 +70,7 @@ pub fn show_menu(ctl: HWND, cfg: &mut Config) -> Action {
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, flag(cfg.hud), ID_HUD as usize, w!("HUD"));
         let _ = AppendMenuW(menu, flag(cfg.signature), ID_SIG as usize, w!("İmza"));
+        let _ = AppendMenuW(menu, flag(cfg.oled), ID_OLED as usize, w!("OLED (saf siyah)"));
         let _ = AppendMenuW(menu, flag(autostart::is_enabled()), ID_AUTO as usize, w!("Windows ile başlat"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, MF_STRING, ID_QUIT as usize, w!("Çıkış"));
@@ -87,6 +89,10 @@ pub fn show_menu(ctl: HWND, cfg: &mut Config) -> Action {
         }
         ID_SIG => {
             cfg.signature = !cfg.signature;
+            Action::Changed
+        }
+        ID_OLED => {
+            cfg.oled = !cfg.oled;
             Action::Changed
         }
         ID_AUTO => {

@@ -13,6 +13,7 @@ struct Uniforms {
     table: [[u32; 4]; 16],
     ov_p: [[f32; 4]; 2],
     ov_t: [[u32; 4]; 4],
+    d: [f32; 4], // oled
 }
 
 pub struct AsciiPass {
@@ -63,6 +64,7 @@ impl AsciiPass {
             table,
             ov_p: [[0.0; 4]; 2],
             ov_t: [[0; 4]; 4],
+            d: [0.0; 4],
         };
         let ub = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("ascii_ub"),
@@ -100,10 +102,12 @@ impl AsciiPass {
         target: &wgpu::TextureView,
         time: f32,
         seed: f32,
+        oled: bool,
     ) {
         let mut u = self.base;
         u.b[2] = time;
         u.b[3] = seed;
+        u.d[0] = oled as u8 as f32;
         queue.write_buffer(&self.ub, 0, bytemuck::bytes_of(&u));
         let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("ascii_pass"),
