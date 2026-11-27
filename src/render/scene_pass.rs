@@ -23,7 +23,7 @@ pub struct ScenePass {
 }
 
 impl ScenePass {
-    /// `kind`: 0 test sahnesi, 1 karadelik, 2 akvaryum, 3 yıldızlar.
+    /// `kind`: 0 test sahnesi, 1 karadelik, 2 akvaryum, 3 yıldızlar, 4 fenerler.
     pub fn new(device: &wgpu::Device, grid: (u32, u32), res: (u32, u32), cell: (u32, u32), kind: u32) -> Self {
         let format = wgpu::TextureFormat::Rgba8Unorm;
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -34,6 +34,7 @@ impl ScenePass {
             1 => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/blackhole.wgsl")].concat(),
             2 => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/aquarium.wgsl")].concat(),
             3 => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/stars.wgsl")].concat(),
+            4 => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/lanterns.wgsl")].concat(),
             _ => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/scene_test.wgsl")].concat(),
         };
         let pipeline = fullscreen_pipeline(device, "scene", &src, &bgl, format);

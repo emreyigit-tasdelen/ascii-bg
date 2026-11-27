@@ -123,10 +123,10 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
   Kabul: Poisson zamanlı; sınırdan kesintisiz. Tag v0.4-stars.
 
 ## F5 Fenerler
-- [ ] T5.1 Fener genomu, doğum (Poisson + festival dalgası), kaldırma+rüzgar fiziği
+- [x] T5.1 Fener genomu, doğum (Poisson + festival dalgası), kaldırma+rüzgar fiziği
   Dosyalar: src/sim/lanterns.rs | Bağımlılık: T1.12, T1.7 | Model: Opus
   Kabul: birim test: ömür, rüzgar yükseklik bağımlılığı; `--seed` tekrarlanır.
-- [ ] T5.2 Fener render: alev titremesi, parıltı, ip, derinlik, sönme
+- [x] T5.2 Fener render: alev titremesi, parıltı, ip, derinlik, sönme
   Dosyalar: shaders/lanterns.wgsl | Bağımlılık: T5.1 | Model: Sonnet
   Kabul: bench kaydı; görsel kontrol.
 - [ ] T5.3 İsteğe bağlı tepe/ağaç silueti ve su yansıması (varsayılan kapalı)

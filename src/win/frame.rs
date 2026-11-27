@@ -134,6 +134,8 @@ pub(super) fn render_frame() {
         (2, [[0.0; 4]; 2])
     } else if st.cfg.scene == "stars" {
         (3, [[0.0; 4]; 2])
+    } else if st.cfg.scene == "lanterns" {
+        (4, [[0.0; 4]; 2])
     } else {
         (0, [[0.0; 4]; 2])
     };

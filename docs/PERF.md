@@ -24,3 +24,4 @@ Not: bench fps sınırını kaldırır (≈60 fps, Fifo); CPU %20,5 (1 çekirdek
 | 2026-11-28 | T3.7 | yosun yeme (algae_eating=true) | — | — | — | — | CPU sim maliyeti ~24 balık × 16 zincir ≈ 400 işlem/adım @30 Hz (<%0,1 tahmini, %5 kapısının çok altında; varsayılan AÇIK) | — | — |
 | 2026-11-28 | T3.8 | akvaryum tam (kabarcik, kum, kostik isik) | 0, blend açık | 2.560x1.440 + 1.920x1.080 | Iris Xe / DX12 | priz? (doğrulanmadı) | ort 18.5 / p99 29.4 | CPU %63 (bench, bir ölçüm) | 200 (D22 bütçesi içinde) |
 | 2026-11-28 | T4.1 | yildizlar (3 katman) | 0, blend açık | 2.560x1.440 + 1.920x1.080 | Iris Xe / DX12 | priz? (doğrulanmadı) | ort 17.9 / p99 32.5 (sabit maliyet baskın: ASCII+post+vsync; sahne payı ayrıştırılamadı) | CPU %45 (bench) | 199 |
+| 2026-11-28 | T5.2 | fenerler (≤24) | 0, blend açık | 2.560x1.440 + 1.920x1.080 | Iris Xe / DX12 | priz? (doğrulanmadı) | ort 20.78 / p99 35.57 | CPU %17.6 (bench) | 196 |

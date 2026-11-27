@@ -5,6 +5,7 @@ pub mod aquarium;
 pub mod blackhole;
 #[allow(dead_code)] // T3.2+ sahne kullanır
 pub mod fish;
+pub mod lanterns;
 pub mod stars;
 #[allow(dead_code)] // T3.x sahne kullanır
 pub mod steering;
@@ -37,6 +38,7 @@ pub trait Scene {
 /// Sahne adından sahne nesnesi.
 pub fn make_scene(name: &str, seed: u64) -> Box<dyn Scene + Send> {
     match name {
+        "lanterns" => Box::new(lanterns::LanternsScene::new(seed)),
         "stars" => Box::new(stars::StarsScene::new(seed)),
         "aquarium" => Box::new(aquarium::AquariumScene::new(seed)),
         "blackhole" => Box::new(blackhole::BlackholeScene::new(seed)),
