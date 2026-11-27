@@ -92,7 +92,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T3.2 Yönlendirme (gezinme gürültüsü, kaçınma, dünya sınırı, kişilik)
   Dosyalar: src/sim/steering.rs | Bağımlılık: T3.1, T1.7 | Model: Opus
   Kabul: balıklar sınırdan çıkmaz, birbirinden kaçınır; bitişik monitörler arası geçer (birim test: sahte yerleşim).
-- [ ] T3.3 Balık render: kesit elipslerinden gövde, ışık, derinlik
+- [x] T3.3 Balık render: kesit elipslerinden gövde, ışık, derinlik
   Dosyalar: shaders/aquarium.wgsl | Bağımlılık: T3.1 | Model: Opus
   Kabul: gövde 3B görünür, dönüşte ön/yan doğru; bench kaydı.
 - [ ] T3.4 Yüzme dalgası, kuyruk, yüzgeçler (ışınlar, seyrelme)

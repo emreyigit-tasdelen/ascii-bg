@@ -1,5 +1,6 @@
 //! Sabit adımlı sim döngüsü (varsayılan 30 Hz), çizimden bağımsız.
 
+pub mod aquarium;
 pub mod blackhole;
 #[allow(dead_code)] // T3.2+ sahne kullanır
 pub mod fish;
@@ -23,11 +24,16 @@ pub trait Scene {
     fn events(&self) -> [f32; 2] {
         [-1.0, -1.0]
     }
+    /// GPU paketi (balık verisi); yazılan öğe sayısını döner.
+    fn pack(&self, _out: &mut [f32]) -> u32 {
+        0
+    }
 }
 
 /// Sahne adından sahne nesnesi.
 pub fn make_scene(name: &str, seed: u64) -> Box<dyn Scene + Send> {
     match name {
+        "aquarium" => Box::new(aquarium::AquariumScene::new(seed)),
         "blackhole" => Box::new(blackhole::BlackholeScene::new(seed)),
         _ => Box::new(NullScene),
     }
