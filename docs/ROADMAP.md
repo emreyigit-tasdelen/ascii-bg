@@ -51,7 +51,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T1.9 Duraklatma kuralları (tam ekran, kilit, ekran kapalı, pil tasarrufu), olay güdümlü
   Dosyalar: src/win/power.rs | Bağımlılık: T1.2 | Model: Opus
   Kabul: tam ekran uygulamada o monitör durur; hepsi duruyorsa sim de durur; duraklatılmışken CPU ~%0 (bench).
-- [ ] T1.10 Frame blend + bloom (config'den aç/kapa)
+- [x] T1.10 Frame blend + bloom (config'den aç/kapa)
   Dosyalar: shaders/post.wgsl, src/render/post.rs | Bağımlılık: T1.5 | Model: Sonnet
   Kabul: iz ve bloom görünür/kapanır; maliyet PERF.md'ye yazılır.
 - [ ] T1.11 Config tam şema + tray (sahne seç, HUD, çıkış, otomatik başlangıç)

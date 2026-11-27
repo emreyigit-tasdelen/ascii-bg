@@ -321,7 +321,7 @@ fn render_frame() {
     if st.renderer.is_none() {
         let first = HWND(st.wins[0].hwnd as *mut _);
         let cell = (st.cfg.cell_w, st.cfg.cell_h);
-        match Renderer::new(&st.cfg.gpu, first, st.seed, cell) {
+        match Renderer::new(&st.cfg.gpu, first, st.seed, cell, (st.cfg.blend, st.cfg.bloom)) {
             Ok(r) => st.renderer = Some(r),
             Err(e) => {
                 eprintln!("renderer: {e}");

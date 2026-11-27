@@ -41,7 +41,7 @@ pub fn configure(
         .find(|f| !f.is_srgb())
         .unwrap_or(caps.formats[0]);
     let config = wgpu::SurfaceConfiguration {
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_DST,
         format,
         width: width.max(1),
         height: height.max(1),

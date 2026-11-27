@@ -4,6 +4,7 @@
 pub mod ascii_pass;
 pub mod atlas;
 pub mod device;
+pub mod post;
 pub mod scene_pass;
 pub mod surface;
 
@@ -82,6 +83,7 @@ struct WinRender {
     ws: surface::WindowSurface,
     scene: scene_pass::ScenePass,
     ascii: ascii_pass::AsciiPass,
+    post: post::Post,
     size: (u32, u32),
     scale: f32,
 }
@@ -92,6 +94,7 @@ pub struct Renderer {
     start: Instant,
     seed: f32,
     cell_base: (u32, u32),
+    fx: (bool, bool),
 }
 
 /// Render edilecek pencere: tutamaç, piksel boyutu, DPI ölçeği.
@@ -105,7 +108,7 @@ pub struct WinDesc {
 
 impl Renderer {
     /// İlk pencerenin yüzeyiyle uyumlu adapter seçilir.
-    pub fn new(gpu_pref: &str, first: HWND, seed: u64, cell_base: (u32, u32)) -> Result<Self, String> {
+    pub fn new(gpu_pref: &str, first: HWND, seed: u64, cell_base: (u32, u32), fx: (bool, bool)) -> Result<Self, String> {
         let instance = device::new_instance();
         let probe = surface::create_surface(&instance, first)?;
         let gpu = device::create(instance, gpu_pref, Some(&probe))?;
@@ -116,6 +119,7 @@ impl Renderer {
             start: Instant::now(),
             seed: (seed % 1000) as f32 * 0.137,
             cell_base,
+            fx,
         })
     }
 
@@ -126,8 +130,10 @@ impl Renderer {
         let grid = grid_for(d.w, d.h, cell);
         let atlas = atlas::build(&self.gpu.device, &self.gpu.queue, cell.0, cell.1);
         let scene = scene_pass::ScenePass::new(&self.gpu.device, grid);
-        let ascii = ascii_pass::AsciiPass::new(&self.gpu.device, ws.config.format, &scene.view, &atlas, (d.w, d.h), cell, grid);
-        Ok(WinRender { ws, scene, ascii, size: (d.w, d.h), scale: d.scale })
+        let fmt = ws.config.format;
+        let post = post::Post::new(&self.gpu.device, fmt, (d.w, d.h), self.fx.0, self.fx.1, 2.0 * d.scale);
+        let ascii = ascii_pass::AsciiPass::new(&self.gpu.device, fmt, &scene.view, &atlas, (d.w, d.h), cell, grid);
+        Ok(WinRender { ws, scene, ascii, post, size: (d.w, d.h), scale: d.scale })
     }
 
     /// Verilen pencere setini çizer; artık olmayanları (yüzeyleriyle) bırakır.
@@ -148,7 +154,7 @@ impl Renderer {
                     }
                 }
             }
-            let Some(w) = self.wins.get(&d.hwnd) else { continue };
+            let Some(w) = self.wins.get_mut(&d.hwnd) else { continue };
             let frame = match w.ws.surface.get_current_texture() {
                 wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
                 _ => {
@@ -156,10 +162,10 @@ impl Renderer {
                     continue;
                 }
             };
-            let view = frame.texture.create_view(&Default::default());
             let mut enc = self.gpu.device.create_command_encoder(&Default::default());
             w.scene.encode(&self.gpu.queue, &mut enc, t, self.seed);
-            w.ascii.encode(&self.gpu.queue, &mut enc, &view, t, self.seed);
+            w.ascii.encode(&self.gpu.queue, &mut enc, &w.post.cur_view, t, self.seed);
+            w.post.encode(&mut enc, &frame.texture);
             self.gpu.queue.submit(Some(enc.finish()));
             self.gpu.queue.present(frame);
         }

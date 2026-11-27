@@ -13,6 +13,8 @@ pub struct Config {
     pub gpu: String,
     pub cell_w: u32,
     pub cell_h: u32,
+    pub blend: bool,
+    pub bloom: bool,
 }
 
 impl Config {
@@ -24,6 +26,8 @@ impl Config {
         gpu: String::new(),
         cell_w: 6,
         cell_h: 10,
+        blend: true,
+        bloom: false,
     };
 }
 
