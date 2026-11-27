@@ -46,6 +46,7 @@ pub(super) struct Sim {
 
 pub(super) struct State {
     pub(super) wins: Vec<Win>,
+    pub(super) descs: Vec<crate::render::WinDesc>,
     pub(super) renderer: Option<Renderer>,
     pub(super) cfg: Config,
     pub(super) seed: u64,
@@ -60,6 +61,7 @@ pub(super) struct State {
 }
 pub(super) static STATE: Mutex<State> = Mutex::new(State {
     wins: Vec::new(),
+    descs: Vec::new(),
     renderer: None,
     cfg: Config::DEFAULT,
     seed: 0,

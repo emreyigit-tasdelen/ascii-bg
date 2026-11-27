@@ -39,3 +39,4 @@ F6 bitti; kalan: kullanıcı görsel kontrolü + push onayı (docs/ROADMAP.md)
 - T5.1: sim/lanterns.rs (Poisson dogum 1/5 sn, festival dalgasi ort 12 dk, kaldirma+yukseklikle artan ruzgar, omur/ust cikis), 4 birim test. T5.2: lanterns.wgsl govde+alev titremesi+halo+ip+derinlik+sonme; goruntude goruldu. Sahne turu 4; en cok 24 fener (paket siniri)
 - T5.3: istege bagli tepe silueti + su yansimasi (lanterns.wgsl, [lanterns] scenery/reflection varsayilan kapali, --scenery run-only bayragi); goruntude su bandi ve yansima goruldu; maliyet gurultu icinde. v0.5-lanterns yerel tag
 - T6.1-T6.3: autostart/power incelendi (degisiklik gerekmedi), scripts/release.ps1 (zip+SHA256) calisti, PERF/README guncellendi
+- Temizlik: kare basina WinDesc Vec tahsisi kaldirildi (State.descs yeniden kullanilir)

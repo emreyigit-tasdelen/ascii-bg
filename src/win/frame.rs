@@ -119,13 +119,9 @@ pub(super) fn render_frame() {
         .map(|w| w.hwnd);
     let main_hwnd = main_window(st);
     let sig_on = st.cfg.signature;
-    let descs: Vec<WinDesc> = st
-        .wins
-        .iter()
-        .zip(per.iter())
-        .filter(|(_, p)| !**p)
-        .map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale, sig: sig_on && Some(w.hwnd) == sig_hwnd, main: Some(w.hwnd) == main_hwnd, origin: (w.rect.0, w.rect.1) })
-        .collect();
+    let mut descs = std::mem::take(&mut st.descs);
+    descs.clear();
+    descs.extend(st.wins.iter().zip(per.iter()).filter(|(_, p)| !**p).map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale, sig: sig_on && Some(w.hwnd) == sig_hwnd, main: Some(w.hwnd) == main_hwnd, origin: (w.rect.0, w.rect.1) }));
     let hud_name = tray::SCENES.iter().copied().find(|n| *n == st.cfg.scene).unwrap_or("");
     let hud_on = st.cfg.hud;
     let (kind, params) = if st.cfg.scene == "blackhole" {
@@ -148,6 +144,7 @@ pub(super) fn render_frame() {
         r.fish.1 = st.sim.as_ref().map_or(0, |s| s.scene.pack(&mut r.fish.0));
         r.render(&descs);
     }
+    st.descs = descs;
     let ms = t0.elapsed().as_secs_f32() * 1000.0;
     if let Some((b, cpu0)) = st.bench.as_mut() {
         if b.push(ms) {
