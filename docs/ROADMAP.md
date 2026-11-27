@@ -54,7 +54,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T1.10 Frame blend + bloom (config'den aç/kapa)
   Dosyalar: shaders/post.wgsl, src/render/post.rs | Bağımlılık: T1.5 | Model: Sonnet
   Kabul: iz ve bloom görünür/kapanır; maliyet PERF.md'ye yazılır.
-- [ ] T1.11 Config tam şema + tray (sahne seç, HUD, çıkış, otomatik başlangıç)
+- [x] T1.11 Config tam şema + tray (sahne seç, HUD, çıkış, otomatik başlangıç)
   Dosyalar: src/config.rs, src/win/tray.rs | Bağımlılık: T0.6 | Model: Sonnet
   Kabul: tray'den sahne değişir, config yazılır; HKCU Run açılıp kapanıyor.
 - [ ] T1.12 `--bench N` ve uyarlanır kalite kademeleri (histerezis)

@@ -58,6 +58,14 @@ pub fn load_or_create(path: &Path) -> Result<Config, String> {
     Ok(cfg)
 }
 
+/// Config'i yazar (dizin yoksa oluşturur).
+pub fn save(path: &Path, cfg: &Config) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(path, toml::to_string_pretty(cfg).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

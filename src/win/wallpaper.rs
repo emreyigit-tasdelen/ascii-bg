@@ -4,7 +4,7 @@
 use crate::config::Config;
 use crate::render::{Renderer, WinDesc};
 use crate::sim::{NullScene, Scene, Stepper};
-use crate::win::power;
+use crate::win::{power, tray};
 use std::sync::atomic::Ordering;
 use crate::world::World;
 use std::time::Instant;
@@ -140,6 +140,12 @@ unsafe extern "system" fn control_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM
             }
             LRESULT(1)
         }
+        tray::WM_TRAY => {
+            if (lp.0 as u32 & 0xFFFF) == WM_RBUTTONUP {
+                on_tray(h);
+            }
+            LRESULT(0)
+        }
         WM_TIMER => {
             if wp.0 == RENDER_TIMER {
                 render_frame();
@@ -149,6 +155,23 @@ unsafe extern "system" fn control_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM
             LRESULT(0)
         }
         _ => DefWindowProcW(h, msg, wp, lp),
+    }
+}
+
+/// Simge menüsü: seçimi uygula, config'i yaz.
+fn on_tray(ctl: HWND) {
+    let Ok(mut cfg) = STATE.lock().map(|s| s.cfg.clone()) else { return };
+    match tray::show_menu(ctl, &mut cfg) {
+        tray::Action::None => {}
+        tray::Action::Quit => unsafe { PostQuitMessage(0) },
+        tray::Action::Changed => {
+            if let Some(p) = crate::config::config_path() {
+                let _ = crate::config::save(&p, &cfg);
+            }
+            if let Ok(mut st) = STATE.lock() {
+                st.cfg = cfg; // sahne nesnesi değişimi F2+ sahneleriyle bağlanır
+            }
+        }
     }
 }
 
@@ -433,6 +456,7 @@ pub fn run(
             st.ctl = ctl.0 as isize;
         }
         power::register(ctl);
+        tray::add(ctl);
         reeval();
         if let Some(s) = secs {
             SetTimer(Some(ctl), 1, s * 1000, None);
@@ -443,6 +467,7 @@ pub fn run(
             DispatchMessageW(&msg);
         }
         power::unregister();
+        tray::remove(ctl);
         let _ = DestroyWindow(ctl);
     }
     destroy_all();

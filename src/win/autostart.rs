@@ -3,8 +3,8 @@
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::ERROR_SUCCESS;
 use windows::Win32::System::Registry::{
-    RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
-    KEY_SET_VALUE, REG_SZ,
+    RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY,
+    HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ,
 };
 
 const RUN_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
@@ -30,6 +30,20 @@ pub fn enable() -> Result<(), String> {
         let _ = RegCloseKey(key);
     }
     if r == ERROR_SUCCESS { Ok(()) } else { Err(format!("RegSetValueExW: {r:?}")) }
+}
+
+/// Başlangıç kaydı var mı?
+pub fn is_enabled() -> bool {
+    let mut key = HKEY::default();
+    // SAFETY: sabit yol; yalnız okuma.
+    unsafe {
+        if RegOpenKeyExW(HKEY_CURRENT_USER, RUN_KEY, None, KEY_QUERY_VALUE, &mut key) != ERROR_SUCCESS {
+            return false;
+        }
+        let r = RegQueryValueExW(key, NAME, None, None, None, None);
+        let _ = RegCloseKey(key);
+        r == ERROR_SUCCESS
+    }
 }
 
 /// Başlangıç kaydını siler (yoksa sorun değil).
