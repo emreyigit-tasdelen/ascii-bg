@@ -1,9 +1,11 @@
 // Konsolsuz: yalnızca release derlemesinde (hata ayıklamada konsol açık kalır).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod bench;
 mod config;
 #[allow(dead_code)] // T1.6: CPU eşleniği, sahneler F2+'da kullanır
 mod noise;
+mod quality;
 mod render;
 #[allow(dead_code)] // varlık akışları F3+'da
 mod rng;
@@ -38,7 +40,12 @@ fn main() {
     if has("--dump-desktop") {
         win::desktop::dump();
     }
-    if has("--embed-test") {
+    let bench = args
+        .iter()
+        .position(|a| a == "--bench")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|s| s.parse::<usize>().ok());
+    if has("--embed-test") || bench.is_some() {
         if !win::single_instance() {
             eprintln!("baska bir ornek zaten calisiyor");
             return;
@@ -62,7 +69,7 @@ fn main() {
             .position(|a| a == "--secs")
             .and_then(|i| args.get(i + 1))
             .and_then(|s| s.parse::<u32>().ok())
-            .unwrap_or(15);
+            .unwrap_or(if bench.is_some() { 300 } else { 15 });
         let fake = match args.iter().position(|a| a == "--fake-monitors").and_then(|i| args.get(i + 1)) {
             Some(s) => match world::parse_fake_monitors(s) {
                 Ok(v) => Some(v),
@@ -74,7 +81,7 @@ fn main() {
             None => None,
         };
         println!("seed: {seed}");
-        if let Err(e) = win::wallpaper::run(Some(secs), cfg, seed, fake) {
+        if let Err(e) = win::wallpaper::run(Some(secs), cfg, seed, fake, bench) {
             eprintln!("run: {e}");
         }
     }

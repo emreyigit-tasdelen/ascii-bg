@@ -138,6 +138,14 @@ impl Renderer {
         })
     }
 
+    /// Blend/bloom değişimi (kalite kademesi): pencere kaynakları yeniden kurulur.
+    pub fn set_fx(&mut self, fx: (bool, bool)) {
+        if self.fx != fx {
+            self.fx = fx;
+            self.wins.clear();
+        }
+    }
+
     fn build_win(&self, d: &WinDesc) -> Result<WinRender, String> {
         let surf = surface::create_surface(&self.gpu.instance, HWND(d.hwnd as *mut _))?;
         let ws = surface::configure(surf, &self.gpu, d.w, d.h);

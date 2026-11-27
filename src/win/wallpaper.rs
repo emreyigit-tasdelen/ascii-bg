@@ -4,6 +4,8 @@
 use crate::config::Config;
 use crate::render::{Renderer, WinDesc};
 use crate::sim::{NullScene, Scene, Stepper};
+use crate::bench::Bench;
+use crate::quality::Quality;
 use crate::win::{power, tray};
 use std::sync::atomic::Ordering;
 use crate::world::World;
@@ -50,6 +52,8 @@ struct State {
     ctl: isize,
     timer_on: bool,
     interval_ms: u32,
+    quality: Quality,
+    bench: Option<(Bench, f64)>,
 }
 static STATE: Mutex<State> = Mutex::new(State {
     wins: Vec::new(),
@@ -62,6 +66,8 @@ static STATE: Mutex<State> = Mutex::new(State {
     ctl: 0,
     timer_on: false,
     interval_ms: 0,
+    quality: Quality::new(),
+    bench: None,
 });
 
 const RENDER_TIMER: usize = 2;
@@ -305,8 +311,8 @@ fn pause_flags(st: &State) -> (Vec<bool>, bool) {
     (per, global)
 }
 
-fn frame_interval(cfg: &Config) -> u32 {
-    let cap = if power::battery_saver() { (cfg.fps_cap / 2).max(5) } else { cfg.fps_cap };
+fn frame_interval(cfg: &Config, tier: u8) -> u32 {
+    let cap = if power::battery_saver() || tier >= 3 { (cfg.fps_cap / 2).max(5) } else { cfg.fps_cap };
     (1000 / cap.max(1)).max(1)
 }
 
@@ -319,7 +325,7 @@ fn reeval() {
     let ctl = HWND(st.ctl as *mut _);
     let (per, global) = pause_flags(&st);
     let run = !global && per.iter().any(|p| !p);
-    let want_ms = frame_interval(&st.cfg);
+    let want_ms = frame_interval(&st.cfg, st.quality.tier);
     // SAFETY: ctl bu modülde yaratıldı.
     unsafe {
         if run && (!st.timer_on || st.interval_ms != want_ms) {
@@ -390,10 +396,32 @@ fn render_frame() {
         .collect();
     let hud = st.sim.as_ref().map(|s| (s.scene.name(), s.scene.count()));
     let hud_on = st.cfg.hud;
+    let t0 = Instant::now();
     if let Some(r) = st.renderer.as_mut() {
         let (n, c) = hud.unwrap_or(("", 0));
         r.hud = (hud_on, n, c);
         r.render(&descs);
+    }
+    let ms = t0.elapsed().as_secs_f32() * 1000.0;
+    if let Some((b, cpu0)) = st.bench.as_mut() {
+        if b.push(ms) {
+            println!("{}", b.report(*cpu0));
+            // SAFETY: yalnız çıkış isteği.
+            unsafe { PostQuitMessage(0) };
+        }
+    } else if st.quality.observe(ms, 1000.0 / st.cfg.fps_cap.max(1) as f32 * 0.6) {
+        let tier = st.quality.tier;
+        let fx = (st.cfg.blend && tier < 2, st.cfg.bloom && tier < 1);
+        if let Some(r) = st.renderer.as_mut() {
+            r.set_fx(fx);
+        }
+        let ms = frame_interval(&st.cfg, tier);
+        st.interval_ms = ms;
+        // SAFETY: ctl bu modülde yaratıldı.
+        unsafe {
+            SetTimer(Some(HWND(st.ctl as *mut _)), RENDER_TIMER, ms, None);
+        }
+        println!("kalite kademesi: {tier}");
     }
 }
 
@@ -411,8 +439,14 @@ pub fn run(
     cfg: Config,
     seed: u64,
     fake: Option<Vec<MonitorInfo>>,
+    bench: Option<usize>,
 ) -> Result<(), String> {
+    let mut cfg = cfg;
+    if bench.is_some() {
+        cfg.fps_cap = 1000; // zamanlayıcı en sık: kare hızını Fifo/vsync belirler
+    }
     if let Ok(mut st) = STATE.lock() {
+        st.bench = bench.map(|n| (Bench::new(n), Bench::cpu_now()));
         st.sim = Some(Sim { stepper: Stepper::new(30), scene: Box::new(NullScene), last: Instant::now() });
         st.cfg = cfg.clone();
         st.seed = seed;

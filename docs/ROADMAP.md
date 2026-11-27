@@ -57,7 +57,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T1.11 Config tam şema + tray (sahne seç, HUD, çıkış, otomatik başlangıç)
   Dosyalar: src/config.rs, src/win/tray.rs | Bağımlılık: T0.6 | Model: Sonnet
   Kabul: tray'den sahne değişir, config yazılır; HKCU Run açılıp kapanıyor.
-- [ ] T1.12 `--bench N` ve uyarlanır kalite kademeleri (histerezis)
+- [x] T1.12 `--bench N` ve uyarlanır kalite kademeleri (histerezis)
   Dosyalar: src/bench.rs, src/quality.rs | Bağımlılık: T1.10 | Model: Opus
   Kabul: bench ort/p99/CPU/RAM çıktısı; birim test: histerezis; PERF.md'ye ilk satırlar. Tag v0.1-core (onaylı).
 - [x] T1.13 HUD (`fish · letters · fps`), varsayılan kapalı
