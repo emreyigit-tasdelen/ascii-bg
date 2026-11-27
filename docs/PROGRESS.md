@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-T4.2 (docs/ROADMAP.md)
+T5.1 (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -35,3 +35,4 @@ T4.2 (docs/ROADMAP.md)
 - T3.8: kabarciklar, kum zemin, kostik isik (aquarium.wgsl); goruntude goruldu; bench ort 18.5 ms. v0.3-aquarium yerel tag
 - RAM: D22 ile butce taban+pencere basina olarak yeniden tanimlandi (olculen taban 134 MB); asim durumu kapandi
 - T4.1: shaders/stars.wgsl 3 paralaks katmani, dunya koordinatinda kesintisiz kayma (iki monitorde dogrulandi), parildama, renk sicakligi; sim/stars.rs; scene_pass baslik her zaman yazilir
+- T4.2: Samanyolu bandi + bulutsu (stars.wgsl); T4.3: kayan yildiz (Poisson 1/14 sn) ve kuyruklu yildiz (1/90 sn), dunya koordinatinda, sim/stars.rs, 2 birim test; ASCIIBG_STARS_RATE hata ayiklama carpani. Goruntude kayan yildiz izi goruldu; bulutsu biraz lekeli (kullanici gozu). v0.4-stars yerel tag

@@ -115,10 +115,10 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T4.1 Paralaks katmanları, parıldama, renk sıcaklığı (karadelik others ile ortak kod)
   Dosyalar: shaders/stars.wgsl, src/sim/stars.rs | Bağımlılık: T1.12 | Model: Sonnet
   Kabul: dünya koordinatında sürekli kayma; bench ≪ 2 ms.
-- [ ] T4.2 Samanyolu bandı + bulutsu
+- [x] T4.2 Samanyolu bandı + bulutsu
   Dosyalar: shaders/stars.wgsl | Bağımlılık: T4.1 | Model: Sonnet
   Kabul: görsel kontrol; bench kaydı.
-- [ ] T4.3 Kayan yıldız ve kuyruklu yıldız (monitörler arası)
+- [x] T4.3 Kayan yıldız ve kuyruklu yıldız (monitörler arası)
   Dosyalar: src/sim/stars.rs, shaders/stars.wgsl | Bağımlılık: T4.1 | Model: Sonnet
   Kabul: Poisson zamanlı; sınırdan kesintisiz. Tag v0.4-stars.
 
