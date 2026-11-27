@@ -92,3 +92,7 @@ Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yen
 - Ölçüm (Iris Xe, DX12, aquarium): 640x360 tek pencere 134 MB, 1920x1080 156 MB, 2560x1440+1920x1080 ~198 MB. Çalışma kümesi taban ≈130 MB (DX12 çalışma zamanı + wgpu + sürücü gölge derleyicisi); iGPU dokuları süreç belleğinde sayılır, ≈ 3 tam çözünürlüklü doku + swapchain.
 - Karar: eski "≤100 MB" hedefi bu yığınla ulaşılamaz. Yeni bütçe: ≤150 MB taban + ≤ ~40 MB / ek 1080p-eşdeğeri pencere (2 monitörde ≲ 230 MB). Kalite kademesi 2 (blend kapalı) bir tam çözünürlüklü dokuyu serbest bırakır.
 - Reddedilen: yarım çözünürlüklü post dokusu (ASCII metin keskinliği bozulur), D3D11/OpenGL'e geçiş (ADR kapsamı dışı; taban yine sürücüye bağlı).
+
+## D23 Glif seçimi: parlaklık rampası + Sobel kenar glifi
+- Gerekçe: Sahne dokusu hücre başına 1 texel; kenarlar komşu yoğunluklardan (Sobel, eşik 1.0) bulunur, kenara dik `- | / \` seçilir. Maliyet: hücre başına 8 okuma, bench 600 ort 17,1 ms (bütçe içinde).
+- Reddedilen: 8x8 şekil eşleştirme (alt-hücre çözünürlüklü sahne gerekir; bellek/süre maliyeti büyük). Gerekirse yeni ADR ile yeniden açılır.
