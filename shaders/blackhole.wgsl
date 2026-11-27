@@ -139,6 +139,14 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let k = s.b.z;
     let rho = length(p);
     var b = 0.0;
+    // Ana olmayan monitör: seyrek sönük yıldız alanı (others=stars) ya da boşluk.
+    if (s.d.x < 0.5) {
+        if (s.d.y > 0.5) {
+            let sb = star_at(p * 0.8 + vec2<f32>(7.0, 3.0)) * 0.7;
+            return vec4<f32>(palette(sb), clamp(sb, 0.0, 0.999));
+        }
+        return vec4<f32>(0.0, 0.0, 0.0, 0.0);
+    }
     // Arka plan yıldızları, lensle dışa bükülür; gölge içinde yok.
     if (rho > 1.0) {
         b = star_at(p * (1.0 + 1.0 / (rho * rho)) + vec2<f32>(0.0, 0.0)) * 0.9;

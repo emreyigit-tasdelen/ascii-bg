@@ -81,7 +81,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T2.4 Kıvılcımlar, madde akıntısı, parlama+şok halkası olayları (Poisson)
   Dosyalar: shaders/blackhole.wgsl, src/sim/blackhole.rs | Bağımlılık: T2.3 | Model: Sonnet
   Kabul: olaylar rastgele aralıkla; bench aşılmıyor.
-- [ ] T2.5 Çoklu ekran yerleşimi (placement/others, basit yıldız alanı)
+- [x] T2.5 Çoklu ekran yerleşimi (placement/others, basit yıldız alanı)
   Dosyalar: src/sim/blackhole.rs, shaders/stars.wgsl | Bağımlılık: T2.4, T1.7 | Model: Sonnet
   Kabul: karadelik yalnız seçilen monitörde; diğerlerinde sönük yıldız; kademe düşüşü çalışıyor. Tag v0.2-blackhole.
 

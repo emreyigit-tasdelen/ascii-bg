@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-T2.5 (docs/ROADMAP.md)
+T3.1 (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -24,3 +24,4 @@ T2.5 (docs/ROADMAP.md)
 - T2.2: lensleme (yıldız bükülmesi), arka yarı halka, foton halkası, gölge. Ekran görüntüsüyle doğrulandı.
 - T2.3: Doppler asimetrisi, 3 palet (STYLE §7), jet (%35). Ekran görüntüsüyle doğrulandı.
 - T2.4: kivilcim, madde akintisi, parlama+sok halkasi (Poisson); olaylar ekran goruntusunde akinti dogrulandi
+- T2.5: ana olmayan monitorlerde seyrek yildiz alani (others=stars) veya bosluk (off); ana monitorde karadelik dogrulandi, ikinci monitor tam gorulemedi
