@@ -98,7 +98,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T3.4 Yüzme dalgası, kuyruk, yüzgeçler (ışınlar, seyrelme)
   Dosyalar: src/sim/fish.rs, shaders/aquarium.wgsl | Bağımlılık: T3.3 | Model: Opus
   Kabul: STYLE §10 maddeleri; görsel kontrol.
-- [ ] T3.5 Desen (koi/japon türleri), göz/ağız, pul parıltısı
+- [x] T3.5 Desen (koi/japon türleri), göz/ağız, pul parıltısı
   Dosyalar: shaders/aquarium.wgsl | Bağımlılık: T3.3 | Model: Sonnet
   Kabul: her koi farklı; türler ayırt edilir.
 - [ ] T3.6 Yosun verlet zincirleri (salınım)

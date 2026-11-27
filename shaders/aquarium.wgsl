@@ -95,6 +95,7 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         }
         let w = half_width(bt) * len * sc;
         var hit = false;
+        var fcol = species_color(fm.w);
         if (bestd < w) {
             let u = clamp(side / max(w, 1e-3), -1.0, 1.0);
             let nz = sqrt(max(1.0 - u * u, 0.0));
@@ -104,6 +105,40 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             let lam = max(dot(nn, L), 0.0);
             let rim = pow(1.0 - nz, 2.0) * 0.25;
             b = clamp((0.18 + 0.8 * lam + rim) * (1.0 - 0.5 * z), 0.0, 0.999);
+            // Desen: UV'de eşiklenmiş gürültü; tohum balık başına (uzunluk + indeks).
+            let sd = fm.y * 0.137 + f32(i) * 3.1;
+            let uv = vec2<f32>(bt * 7.0, u * 1.6);
+            let n1 = fbm(uv * 1.3 + sd);
+            let n2 = fbm(uv * 1.9 + sd + 17.0);
+            let red = vec3<f32>(1.0, 0.28, 0.1);
+            let sp = fm.w;
+            var dark = 1.0;
+            if (sp < 1.0) {
+                if (n1 > 0.55) { fcol = red; }
+            } else if (sp < 2.0) {
+                if (n1 > 0.58) { fcol = red; }
+                if (n2 > 0.66) { fcol = vec3<f32>(0.2, 0.2, 0.25); dark = 0.5; }
+            } else if (sp < 3.0) {
+                if (n1 > 0.52) { fcol = red; }
+                if (n2 > 0.6) { fcol = vec3<f32>(1.0, 0.95, 0.9); }
+            } else if (sp < 4.0) {
+                fcol = vec3<f32>(1.0, 0.78, 0.2) * (0.85 + 0.3 * n1);
+            } else if (sp < 7.0) {
+                if (n1 > 0.62 && sp < 5.0) { fcol = vec3<f32>(1.0, 0.95, 0.9); }
+            } else {
+                fcol = mix(vec3<f32>(0.35, 0.45, 1.0), vec3<f32>(0.7, 0.3, 0.9), n1);
+            }
+            b = b * dark;
+            // Pul parıltısı: hücre başına ara sıra yanıp sönen kıvılcım.
+            let cell = floor(uv * 14.0);
+            let sh = hash21(cell + sd);
+            b = b + select(0.0, 0.25 * max(sin(s.a.z * 3.0 + sh * 40.0), 0.0) * lam, sh > 0.82);
+            // Göz: baş yakınında iki yanda koyu nokta, çevresi ışıklı.
+            let ed = length(vec2<f32>(bt - 0.07, abs(u) - 0.55) * vec2<f32>(len * 0.06, w * 0.55));
+            if (ed < w * 0.22) { b = 0.05; fcol = vec3<f32>(0.05); }
+            // Ağız: baş ucunda koyu çizgi.
+            if (bt < 0.012 && abs(u) < 0.35) { b = b * 0.4; }
+            b = clamp(b, 0.0, 0.999);
             hit = true;
         }
         // Kuyruk yelpazesi: son noktadan, son segment yönünde; ışınlar ve kenarda seyrelme.
@@ -145,7 +180,7 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             }
         }
         if (hit) {
-            col = species_color(fm.w);
+            col = fcol;
             best_z = z;
         }
     }
