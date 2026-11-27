@@ -29,6 +29,55 @@ fn disk_gas(r: f32, phi: f32, t: f32) -> f32 {
     return (0.25 + 0.95 * n) * temp * 1.25 * edge;
 }
 
+fn pal(i: u32, k: u32) -> vec3<f32> {
+    // STYLE §7: 3 palet x 5 basamak.
+    if (i == 0u) {
+        if (k == 0u) { return vec3<f32>(0.165, 0.020, 0.020); }
+        if (k == 1u) { return vec3<f32>(0.545, 0.102, 0.039); }
+        if (k == 2u) { return vec3<f32>(0.910, 0.329, 0.102); }
+        if (k == 3u) { return vec3<f32>(0.961, 0.651, 0.137); }
+        return vec3<f32>(1.000, 0.914, 0.659);
+    }
+    if (i == 1u) {
+        if (k == 0u) { return vec3<f32>(0.016, 0.071, 0.169); }
+        if (k == 1u) { return vec3<f32>(0.043, 0.227, 0.478); }
+        if (k == 2u) { return vec3<f32>(0.180, 0.525, 0.871); }
+        if (k == 3u) { return vec3<f32>(0.612, 0.827, 1.000); }
+        return vec3<f32>(0.949, 0.980, 1.000);
+    }
+    if (k == 0u) { return vec3<f32>(0.071, 0.016, 0.122); }
+    if (k == 1u) { return vec3<f32>(0.247, 0.059, 0.420); }
+    if (k == 2u) { return vec3<f32>(0.557, 0.176, 0.886); }
+    if (k == 3u) { return vec3<f32>(0.835, 0.545, 1.000); }
+    return vec3<f32>(1.000, 0.918, 1.000);
+}
+
+fn palette(b: f32) -> vec3<f32> {
+    let i = u32(s.c.z);
+    var col = mix(pal(i, 0u), pal(i, 1u), smoothstep(0.0, 0.25, b));
+    col = mix(col, pal(i, 2u), smoothstep(0.25, 0.5, b));
+    col = mix(col, pal(i, 3u), smoothstep(0.5, 0.75, b));
+    return mix(col, pal(i, 4u), smoothstep(0.75, 1.0, b));
+}
+
+// Doppler: yaklaşan taraf parlak, uzaklaşan sönük. cphi = disk düzleminde cos(açı).
+fn doppler(r: f32, cphi: f32) -> f32 {
+    let beta = clamp(0.55 * pow(s.c.x / r, 0.5), 0.0, 0.8);
+    return 1.0 + 0.6 * beta * s.b.y * cphi * 1.6;
+}
+
+// Jet: disk eksenine (ekranda dikey) dar koni, yukarı akan düğümler.
+fn jet(p: vec2<f32>, t: f32) -> f32 {
+    let L = s.c.w;
+    if (L <= 0.0) { return 0.0; }
+    let y = abs(p.y);
+    if (y < 0.8 || y > L) { return 0.0; }
+    let w = 0.10 + 0.045 * y;
+    let core = exp(-pow(p.x / w, 2.0));
+    let flow = fbm(vec2<f32>(p.x * 2.0 + s.b.w, y * 1.4 - t * 0.9 * sign(p.y)));
+    return core * (1.0 - y / L) * (0.35 + 0.9 * flow) * 0.9;
+}
+
 // Arka plan yıldızı (hücre başına hash); q: lensle bükülmüş koordinat.
 fn star_at(q: vec2<f32>) -> f32 {
     let c = floor(q * 14.0);
@@ -57,7 +106,7 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         if (band < 1.0) {
             let r_eq = mix(s.c.x, s.c.y * 0.8, band);
             let ph = atan2(p.y, p.x) + 3.14159;
-            let g = disk_gas(r_eq, ph, t) * (1.0 - band * band) * 1.1;
+            let g = disk_gas(r_eq, ph, t) * (1.0 - band * band) * 1.1 * doppler(r_eq, cos(ph));
             b = max(b, g);
         }
     }
@@ -69,8 +118,9 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let dp = vec2<f32>(p.x, p.y / k);
     let r = length(dp);
     if (p.y < 0.0 && r > s.c.x && r < s.c.y) {
-        b = max(b, disk_gas(r, atan2(dp.y, dp.x), t));
+        b = max(b, disk_gas(r, atan2(dp.y, dp.x), t) * doppler(r, dp.x / r));
     }
-    let col = mix(vec3<f32>(0.2, 0.02, 0.02), vec3<f32>(1.0, 0.91, 0.66), clamp(b, 0.0, 1.0));
-    return vec4<f32>(col, clamp(b, 0.0, 0.999));
+    b = max(b, jet(p, t));
+    let bb = clamp(b, 0.0, 1.0);
+    return vec4<f32>(palette(bb), clamp(b, 0.0, 0.999));
 }

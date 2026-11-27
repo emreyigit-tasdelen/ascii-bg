@@ -75,7 +75,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T2.2 Lensleme + foton halkası + arka yarı halka
   Dosyalar: shaders/blackhole.wgsl | Bağımlılık: T2.1 | Model: Opus
   Kabul: arka yarı gölge üstünde halka; görsel kontrol.
-- [ ] T2.3 Doppler, sıcaklık→renk/yoğunluk, paletler, jet
+- [x] T2.3 Doppler, sıcaklık→renk/yoğunluk, paletler, jet
   Dosyalar: shaders/blackhole.wgsl | Bağımlılık: T2.2 | Model: Sonnet
   Kabul: Doppler asimetrisi; üç palet; jet var/yok.
 - [ ] T2.4 Kıvılcımlar, madde akıntısı, parlama+şok halkası olayları (Poisson)

@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-T2.3 (docs/ROADMAP.md)
+T2.4 (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -22,3 +22,4 @@ T2.3 (docs/ROADMAP.md)
 - Düzeltme: gömülü kipte swapchain görünmüyordu → DirectComposition görseli + Commit, z-sırası DefView altı (D21). Ekran görüntüsüyle doğrulandı (2 monitör).
 - T2.1: karadelik genomu (sim/blackhole.rs), blackhole.wgsl disk (ω∝r^-1.5), sahne seçimi (ScenePass kind), --scene bayrağı, [blackhole] config.
 - T2.2: lensleme (yıldız bükülmesi), arka yarı halka, foton halkası, gölge. Ekran görüntüsüyle doğrulandı.
+- T2.3: Doppler asimetrisi, 3 palet (STYLE §7), jet (%35). Ekran görüntüsüyle doğrulandı.
