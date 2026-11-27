@@ -1,0 +1,16 @@
+[package]
+name = "ascii-bg"
+version = "0.0.1"
+edition = "2021"
+license = "MIT"
+description = "Procedural ASCII live wallpaper for Windows"
+publish = false
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

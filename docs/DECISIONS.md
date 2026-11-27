@@ -1,0 +1,78 @@
+# DECISIONS (kısa ADR'ler)
+
+Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yeni ADR eklenir.
+
+## D1 Dil: Rust
+- Gerekçe: sıfır GC, karede sıfır tahsis kontrolü, küçük tek exe, windows-rs ve wgpu olgun.
+- Reddedilen: Python/Electron/HTML-WebGL/Lively-Wallpaper Engine host'u (ağır, bağımlı, ≤100 MB RAM bütçesini zorlar; referanslar çevrimdışı video üretir, biz gerçek zamanlıyız).
+
+## D2 Grafik: wgpu (DX12, yedek Vulkan) + WGSL
+- Gerekçe: tek API'yle Intel/NVIDIA/AMD; shader'da tüm hücre işi.
+- Reddedilen: ham D3D11 (F1 ölçümü bütçeyi aşarsa YALNIZ `render/` bu yöne taşınır; arayüz bunun için soyut).
+
+## D3 Render: iki geçiş (hücre çözünürlüğü → ASCII)
+- Gerekçe: sahne mantığı ucuz (az piksel), glyph çözünürlüğü yalnız son geçişte.
+- Reddedilen: tam çözünürlükte sahne + sonradan ASCII (GPU maliyeti ≈ 50× daha fazla).
+
+## D4 Hücre başına iş GPU'da, CPU yalnız ajan sim
+- Gerekçe: CPU sim ≤ 1 ms/kare bütçesi; tek küçük tampon yüklemesi.
+- Reddedilen: CPU'da ASCII ızgara üretip doku yüklemek.
+
+## D5 Sabit adımlı sim (30 Hz), çizimden bağımsız
+- Gerekçe: deterministik `--seed`, çizim hızı değişse sim tutarlı.
+- Reddedilen: kareye bağlı değişken dt.
+
+## D6 Hiçbir donanım varsayılmaz; kademeli kalite
+- Gerekçe: bütçe donanıma değil kareye bağlı (≤ 2 ms GPU/monitör); histerezisli otomatik kademe.
+- Reddedilen: sabit "ultra" ayar; donanım listesine göre profil.
+
+## D7 GPU politikası: LowPower varsayılan, `gpu = auto|integrated|discrete`
+- Gerekçe: hibrit GPU'lu dizüstünde ayrık GPU'yu uyandırmak pil/ısı maliyetidir; duvar kağıdı için tümleşik yeterli.
+- Not: adaptörler arası kopya maliyeti F0/F1'de ölçülecek; gerekirse monitör başına cihaz (bu ADR güncellenir).
+- Reddedilen: NvOptimusEnablement/AmdPowerXpressRequestHighPerformance dışa aktarımı.
+
+## D8 Masaüstü gömme: çalışma anı hiyerarşi tespiti
+- Gerekçe: 24H2+'da SHELLDLL_DefView Progman altında kalıyor; sürüm numarasına değil gerçek hiyerarşiye bakmak daha sağlam.
+- Reddedilen: Windows sürümüne göre sabit dallanma; her monitöre tek dev pencere (DPI/gap sorunları).
+- Doğrulama: F0 spike; sonuç buraya işlenir.
+
+## D9 Monitör başına bir pencere, ortak cihaz ve sim
+- Gerekçe: farklı DPI/yenileme/yönlendirme, bağımsız duraklatma (tam ekran algısı monitör başına).
+- Reddedilen: tek devasa pencere (boşluklu/dikey kaydırmalı yerleşimde boşa çizim).
+
+## D10 Dünya = monitör dikdörtgenlerinin birleşimi, fiziksel piksel
+- Gerekçe: kesintisiz geçiş, bitişik olmayan bölgeye geçiş yok; DPI'dan bağımsız tek koordinat.
+- Reddedilen: monitör başına ayrı dünya + el ile devir.
+
+## D11 Monitör kimliği: konum + PRIMARY bayrağı
+- Gerekçe: `\\.\DISPLAYn` numarası sırayı/birincilliği yansıtmaz.
+- Reddedilen: DISPLAYn'den sıralama.
+
+## D12 Rastgelelik: genom + gürültü + basit fizik
+- Gerekçe: iki varlık/sahne aynı olmaz; hazır animasyon/sprite/döngü yok. OS entropisi, `--seed` ile tekrarlanabilir. Varlık başına bölünebilir RNG akışı (sıralama değişse bile varlık aynı kalır).
+- Reddedilen: kaydedilmiş yol, keyframe, sprite sheet.
+
+## D13 Glyph atlas: açılışta fontdue + gömülü OFL font
+- Gerekçe: çalışma anı font bağımlılığı yok, lisans temiz.
+- Reddedilen: sistem fontu (makineye bağlı), SDF atlas (küçük hücrede gereksiz).
+
+## D14 Config: TOML, `%APPDATA%\ascii-bg\config.toml`
+- Gerekçe: insan okur, serde+toml. Yollar Unicode güvenli; yerel ayardan bağımsız sayı biçimi.
+- Reddedilen: registry ayarları, JSON.
+
+## D15 Tek örnek: adlandırılmış mutex
+- Reddedilen: pencere sınıfı araması (yarış durumu).
+
+## D16 Referans işlere yaklaşım: yalnız estetik ilham
+- Gerekçe: lisans belirsizliği/yasağı; teknikler tarif olarak STYLE.md'de, kod sıfırdan.
+- Reddedilen: referans repoları okumak/kopyalamak.
+
+## D17 Public repo, MIT; yalnızca OFL font
+- Gerekçe: açık kaynak dağıtım; kişisel veri ve ürün dışı varlık repoya girmez, `precommit-check.ps1` zorlar.
+
+## D18 Yosun yeme maliyet kapısı
+- Karar: ölçülen maliyet kare süresinin %5'ini aşarsa `algae_eating=false` varsayılan (yosun yine salınır).
+
+## D19 Duraklatma olay güdümlü
+- Gerekçe: ~%0 CPU; zamanlayıcı yoklaması yok.
+- Reddedilen: periyodik yoklama.

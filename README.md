@@ -1,0 +1,43 @@
+# ascii-bg
+
+Procedural ASCII live wallpaper for Windows. It runs behind the desktop icons and draws dense, colored scenes made of real font glyphs, in real time, on the GPU, across any number of monitors.
+
+Scenes: aquarium (koi and goldfish), black hole, stars, flying lanterns. Nothing is pre-rendered: every entity gets a random genome at spawn, so no two scenes look alike.
+
+Status: early development (see `docs/ROADMAP.md`).
+
+## Build
+
+Requirements: Windows 10/11, Rust (stable), a GPU with DX12 or Vulkan.
+
+```
+cargo build --release
+```
+
+## Usage
+
+- Run the exe; control it from the tray icon (scene, HUD, autostart, quit).
+- Config: `%APPDATA%\ascii-bg\config.toml`.
+- Flags: `--seed N`, `--bench N`, `--fake-monitors "<WxH+X+Y>,..."`.
+
+## Docs
+
+`docs/ARCHITECTURE.md`, `docs/STYLE.md`, `docs/DECISIONS.md`, `docs/PERF.md`, `docs/scenes/`, `docs/ROADMAP.md`.
+
+## Contributing: pre-commit check
+
+Install the hook (PowerShell, from the repo root):
+
+```
+Set-Content .git/hooks/pre-commit "#!/bin/sh`npowershell -NoProfile -ExecutionPolicy Bypass -File scripts/precommit-check.ps1"
+```
+
+It blocks commits containing personal paths, token-like strings or large binaries.
+
+## Notes
+
+Unsigned executables may trigger antivirus or application-control warnings, especially when embedding into desktop windows or writing the autostart registry key. This is expected; allow the exe if you trust your build.
+
+## License
+
+MIT. Embedded font: see `assets/font/` (OFL). Inspired by the ASCII art community.

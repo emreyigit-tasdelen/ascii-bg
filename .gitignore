@@ -1,0 +1,12 @@
+/target
+*.local.md
+*.exe
+*.pdb
+*.log
+.env*
+config.local.toml
+.claude/settings.local.json
+/recordings/
+/screenshots/
+*.mp4
+*.gif
