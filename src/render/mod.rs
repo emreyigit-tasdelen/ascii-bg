@@ -102,7 +102,7 @@ pub struct Renderer {
     /// HUD: açık mı, sahne adı, öğe sayısı (win katmanı doldurur).
     pub hud: (bool, &'static str, u32),
     /// Sahne seçimi: (tür, genom parametreleri, diğer monitörlerde yıldız).
-    scene: (u32, [[f32; 4]; 2], bool),
+    scene: (u32, [[f32; 4]; 2], bool, [f32; 2]),
     fps_frames: u32,
     fps_since: Instant,
     fps: u32,
@@ -137,7 +137,7 @@ impl Renderer {
             cell_base,
             fx,
             hud: (false, "", 0),
-            scene: (0, [[0.0; 4]; 2], false),
+            scene: (0, [[0.0; 4]; 2], false, [-1.0; 2]),
             fps_frames: 0,
             fps_since: Instant::now(),
             fps: 0,
@@ -145,11 +145,11 @@ impl Renderer {
     }
 
     /// Sahne türü değişirse pencere kaynakları yeniden kurulur; parametreler her karede güncellenir.
-    pub fn set_scene(&mut self, kind: u32, params: [[f32; 4]; 2], others_on: bool) {
+    pub fn set_scene(&mut self, kind: u32, params: [[f32; 4]; 2], others_on: bool, events: [f32; 2]) {
         if self.scene.0 != kind {
             self.wins.clear();
         }
-        self.scene = (kind, params, others_on);
+        self.scene = (kind, params, others_on, events);
     }
 
     /// Blend/bloom değişimi (kalite kademesi): pencere kaynakları yeniden kurulur.
@@ -225,7 +225,7 @@ impl Renderer {
             } else {
                 w.ascii.set_text(1, 0, 0, 0.0, b"");
             }
-            let flags = [d.main as u32 as f32, self.scene.2 as u32 as f32, 0.0, 0.0];
+            let flags = [d.main as u32 as f32, self.scene.2 as u32 as f32, self.scene.3[0], self.scene.3[1]];
             w.scene.encode(&self.gpu.queue, &mut enc, t, self.seed, &self.scene.1, flags);
             w.ascii.encode(&self.gpu.queue, &mut enc, &w.post.cur_view, t, self.seed);
             w.post.encode(&mut enc, &frame.texture);

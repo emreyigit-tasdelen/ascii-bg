@@ -78,6 +78,49 @@ fn jet(p: vec2<f32>, t: f32) -> f32 {
     return core * (1.0 - y / L) * (0.35 + 0.9 * flow) * 0.9;
 }
 
+fn wrap_pi(a: f32) -> f32 {
+    return a - TAU * floor((a + 3.14159265) / TAU);
+}
+
+// Madde akıntısı: dışarıdan içe spiral kuyruklu parlak yay. age: sn (negatif = yok).
+fn stream(p: vec2<f32>, age: f32) -> f32 {
+    if (age < 0.0) { return 0.0; }
+    let rho = length(p);
+    if (rho < 1.1 || rho > 12.0) { return 0.0; }
+    let sp = 1.0 - pow((rho - 1.1) / 12.0, 1.0 / 1.3); // 0 dışta, 1 içte
+    let head = age / 11.0;
+    let trail = head - sp;
+    if (trail < 0.0 || trail > 0.28) { return 0.0; }
+    let th0 = s.b.w * 0.013;
+    let th = th0 + sp * 2.6 * s.b.y;
+    let d = wrap_pi(atan2(p.y, p.x) - th);
+    let w = 0.05 + 0.10 * (trail / 0.28);
+    return exp(-pow(d / w, 2.0)) * (1.0 - trail / 0.28) * 1.0;
+}
+
+// Parlama: genişleyen şok halkası + diske geçici ışık patlaması.
+fn shock(rho: f32, age: f32) -> f32 {
+    if (age < 0.0) { return 0.0; }
+    let rf = 1.0 + age * 2.2;
+    return exp(-pow((rho - rf) / (0.18 + 0.05 * age), 2.0)) * (1.0 - age / 7.0) * 1.3;
+}
+
+// Yörüngede dolaşan kıvılcımlar (hash ile, 32 nokta).
+fn sparks(p: vec2<f32>, t: f32) -> f32 {
+    var acc = 0.0;
+    let cell = s.e.zw / (s.b.x * min(s.e.x, s.e.y)); // hücre boyu R_s biriminde
+    for (var i = 0u; i < 32u; i = i + 1u) {
+        let h1 = hash21(vec2<f32>(f32(i), 1.7 + s.a.w));
+        let h2 = hash21(vec2<f32>(f32(i), 9.1 + s.a.w));
+        let r = mix(s.c.x * 0.95, s.c.y * 0.9, h1);
+        let ph = h2 * TAU + s.b.y * 1.1 * pow(r / s.c.x, -1.5) * t;
+        let q = vec2<f32>(r * cos(ph), r * sin(ph) * s.b.z);
+        let d = (p - q) / cell;
+        if (dot(d, d) < 0.45) { acc = max(acc, 0.85); }
+    }
+    return acc;
+}
+
 // Arka plan yıldızı (hücre başına hash); q: lensle bükülmüş koordinat.
 fn star_at(q: vec2<f32>) -> f32 {
     let c = floor(q * 14.0);
@@ -121,6 +164,11 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         b = max(b, disk_gas(r, atan2(dp.y, dp.x), t) * doppler(r, dp.x / r));
     }
     b = max(b, jet(p, t));
+    b = max(b, sparks(p, t) * select(0.0, 1.0, rho > 1.0));
+    b = max(b, stream(p, s.d.z));
+    let fl = s.d.w;
+    b = max(b, shock(rho, fl));
+    if (fl >= 0.0) { b = b * (1.0 + 1.2 * exp(-fl * 1.3)); }
     let bb = clamp(b, 0.0, 1.0);
     return vec4<f32>(palette(bb), clamp(b, 0.0, 0.999));
 }

@@ -89,6 +89,10 @@ pub(super) fn render_frame() {
     }
     let st = &mut *st;
     if let Some(sim) = st.sim.as_mut() {
+        if sim.name != st.cfg.scene {
+            sim.name = st.cfg.scene.clone();
+            sim.scene = crate::sim::make_scene(&sim.name, st.seed);
+        }
         let now = Instant::now();
         let n = sim.stepper.advance((now - sim.last).as_secs_f32());
         sim.last = now;
@@ -129,10 +133,11 @@ pub(super) fn render_frame() {
         (0, [[0.0; 4]; 2])
     };
     let others_on = st.cfg.blackhole.others != "off";
+    let events = st.sim.as_ref().map_or([-1.0; 2], |s| s.scene.events());
     let t0 = Instant::now();
     if let Some(r) = st.renderer.as_mut() {
         r.hud = (hud_on, hud_name, 0);
-        r.set_scene(kind, params, others_on);
+        r.set_scene(kind, params, others_on, events);
         r.render(&descs);
     }
     let ms = t0.elapsed().as_secs_f32() * 1000.0;

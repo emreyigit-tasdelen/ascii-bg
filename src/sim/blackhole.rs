@@ -52,8 +52,70 @@ impl Genome {
     }
 }
 
+/// Poisson olayları: madde akıntısı (ort. 90 sn), parlama + şok halkası (ort. 6 dk).
+const STREAM_MEAN: f32 = 90.0;
+const FLARE_MEAN: f32 = 360.0;
+const STREAM_LIFE: f32 = 14.0;
+const FLARE_LIFE: f32 = 7.0;
+
+pub struct BlackholeScene {
+    rng: Rng,
+    next_stream: f32,
+    next_flare: f32,
+    stream_age: f32,
+    flare_age: f32,
+}
+
+fn gap(rng: &mut Rng, mean: f32) -> f32 {
+    -(1.0 - rng.next_f32()).max(1e-6).ln() * mean
+}
+
+impl BlackholeScene {
+    pub fn new(seed: u64) -> Self {
+        let mut rng = Rng::new(seed ^ 0x00E7_E475);
+        let next_stream = gap(&mut rng, STREAM_MEAN).clamp(8.0, 20.0); // ilk akıntı erken görünsün
+        let next_flare = gap(&mut rng, FLARE_MEAN);
+        Self { rng, next_stream, next_flare, stream_age: -1.0, flare_age: -1.0 }
+    }
+}
+
+impl super::Scene for BlackholeScene {
+    fn step(&mut self, dt: f32, _world: &crate::world::World) {
+        self.next_stream -= dt;
+        self.next_flare -= dt;
+        if self.stream_age >= 0.0 {
+            self.stream_age += dt;
+            if self.stream_age > STREAM_LIFE {
+                self.stream_age = -1.0;
+            }
+        } else if self.next_stream <= 0.0 {
+            self.stream_age = 0.0;
+            self.next_stream = gap(&mut self.rng, STREAM_MEAN) + STREAM_LIFE;
+        }
+        if self.flare_age >= 0.0 {
+            self.flare_age += dt;
+            if self.flare_age > FLARE_LIFE {
+                self.flare_age = -1.0;
+            }
+        } else if self.next_flare <= 0.0 {
+            self.flare_age = 0.0;
+            self.next_flare = gap(&mut self.rng, FLARE_MEAN) + FLARE_LIFE;
+        }
+    }
+
+    fn name(&self) -> &'static str {
+        "blackhole"
+    }
+
+    fn events(&self) -> [f32; 2] {
+        [self.stream_age, self.flare_age]
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use crate::sim::Scene;
+    use crate::world::World;
     use super::*;
 
     #[test]
@@ -77,6 +139,39 @@ mod tests {
             let g = Genome::from_seed(s, &cfg);
             assert_eq!(g.palette, 2);
             assert!(g.jet > 0.0);
+        }
+    }
+
+    #[test]
+    fn events_fire_and_expire() {
+        let w = World { rects: vec![] };
+        let mut sc = BlackholeScene::new(3);
+        let (mut streams, mut flares, mut prev) = (0, 0, [-1.0f32; 2]);
+        for _ in 0..(30 * 3600 * 3) {
+            sc.step(1.0 / 30.0, &w);
+            let e = sc.events();
+            if e[0] >= 0.0 && prev[0] < 0.0 {
+                streams += 1;
+            }
+            if e[1] >= 0.0 && prev[1] < 0.0 {
+                flares += 1;
+            }
+            assert!(e[0] <= STREAM_LIFE + 0.1 && e[1] <= FLARE_LIFE + 0.1);
+            prev = e;
+        }
+        // 3 saatte: akıntı ~ 3*3600/(90+14) ≈ 100, parlama ~ 3*3600/(360+7) ≈ 29 (geniş tolerans).
+        assert!((60..=140).contains(&streams), "streams {streams}");
+        assert!((12..=50).contains(&flares), "flares {flares}");
+    }
+
+    #[test]
+    fn events_deterministic() {
+        let w = World { rects: vec![] };
+        let (mut a, mut b) = (BlackholeScene::new(9), BlackholeScene::new(9));
+        for _ in 0..5000 {
+            a.step(0.033, &w);
+            b.step(0.033, &w);
+            assert_eq!(a.events(), b.events());
         }
     }
 }

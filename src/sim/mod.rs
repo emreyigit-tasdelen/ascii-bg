@@ -15,6 +15,18 @@ pub trait Scene {
     fn count(&self) -> u32 {
         0
     }
+    /// Shader olay yaşları: [madde akıntısı, parlama]; negatif = etkin değil.
+    fn events(&self) -> [f32; 2] {
+        [-1.0, -1.0]
+    }
+}
+
+/// Sahne adından sahne nesnesi.
+pub fn make_scene(name: &str, seed: u64) -> Box<dyn Scene + Send> {
+    match name {
+        "blackhole" => Box::new(blackhole::BlackholeScene::new(seed)),
+        _ => Box::new(NullScene),
+    }
 }
 
 /// Boş sahne (F1): shader sahnesi yalnız zamana bağlı.

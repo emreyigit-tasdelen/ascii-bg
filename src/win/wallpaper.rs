@@ -3,7 +3,7 @@
 
 use crate::config::Config;
 use crate::render::Renderer;
-use crate::sim::{NullScene, Scene, Stepper};
+use crate::sim::{Scene, Stepper};
 use crate::bench::Bench;
 use crate::quality::Quality;
 use crate::win::frame::{reeval, render_frame};
@@ -40,6 +40,8 @@ pub(super) struct Sim {
     pub(super) stepper: Stepper,
     pub(super) scene: Box<dyn Scene + Send>,
     pub(super) last: Instant,
+    /// Sahnenin kurulduğu config adı (değişince yeniden kurulur).
+    pub(super) name: String,
 }
 
 pub(super) struct State {
@@ -296,7 +298,12 @@ pub fn run(
     }
     if let Ok(mut st) = STATE.lock() {
         st.bench = bench.map(|n| (Bench::new(n), Bench::cpu_now()));
-        st.sim = Some(Sim { stepper: Stepper::new(30), scene: Box::new(NullScene), last: Instant::now() });
+        st.sim = Some(Sim {
+            stepper: Stepper::new(30),
+            scene: crate::sim::make_scene(&cfg.scene, seed),
+            last: Instant::now(),
+            name: cfg.scene.clone(),
+        });
         st.cfg = cfg.clone();
         st.seed = seed;
         st.fake = fake;

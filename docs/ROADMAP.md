@@ -78,7 +78,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T2.3 Doppler, sıcaklık→renk/yoğunluk, paletler, jet
   Dosyalar: shaders/blackhole.wgsl | Bağımlılık: T2.2 | Model: Sonnet
   Kabul: Doppler asimetrisi; üç palet; jet var/yok.
-- [ ] T2.4 Kıvılcımlar, madde akıntısı, parlama+şok halkası olayları (Poisson)
+- [x] T2.4 Kıvılcımlar, madde akıntısı, parlama+şok halkası olayları (Poisson)
   Dosyalar: shaders/blackhole.wgsl, src/sim/blackhole.rs | Bağımlılık: T2.3 | Model: Sonnet
   Kabul: olaylar rastgele aralıkla; bench aşılmıyor.
 - [ ] T2.5 Çoklu ekran yerleşimi (placement/others, basit yıldız alanı)
