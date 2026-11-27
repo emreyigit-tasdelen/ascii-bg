@@ -64,6 +64,10 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
   Dosyalar: src/render/hud.rs | Bağımlılık: T1.5, T1.11 | Model: Haiku
   Kabul: tray'den açılınca köşede soluk metin.
 
+- [ ] T1.14 İmza metni (sağ alt köşe, `signature` config, STYLE §9.1)
+  Dosyalar: src/render/hud.rs, src/config.rs | Bağımlılık: T1.13 | Model: Haiku
+  Kabul: sağ alt monitörün sağ alt köşesinde soluk imza; config ile kapanır; görsel kontrol: köşe hizası.
+
 ## F2 Karadelik
 - [ ] T2.1 Karadelik genomu ve shader iskeleti (disk düzlemi dönüşümü, yarıçap/açı)
   Dosyalar: src/sim/blackhole.rs, shaders/blackhole.wgsl | Bağımlılık: T1.12 | Model: Opus

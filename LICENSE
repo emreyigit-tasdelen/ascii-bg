@@ -1,16 +1,26 @@
-MIT License
+ascii-bg License (source-available, no AI training)
 
 Copyright (c) 2026 ascii-bg contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to use, copy,
+modify, merge, publish and distribute the Software, subject to the following
+conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. The above copyright notice and this license shall be included in all copies
+   or substantial portions of the Software.
+
+2. NO AI TRAINING. The Software, including its source code, documentation,
+   shaders, assets and any derivative of them, may NOT be used, in whole or in
+   part, to train, fine-tune, evaluate for training purposes, distill, or
+   otherwise develop machine learning or artificial intelligence models,
+   including by collecting, scraping, indexing or including it in datasets for
+   such purposes. This restriction applies to all persons and to all
+   redistributions and derivatives of the Software.
+
+3. Using the Software as a tool (for example, running it, or editing it with
+   an AI-assisted editor without retaining it for training) is not restricted
+   by condition 2.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -19,3 +29,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+The embedded font in assets/font/ is licensed separately under its own license
+(SIL OFL); this license does not change its terms.

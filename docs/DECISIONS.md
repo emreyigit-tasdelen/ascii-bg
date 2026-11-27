@@ -67,8 +67,15 @@ Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yen
 - Gerekçe: lisans belirsizliği/yasağı; teknikler tarif olarak STYLE.md'de, kod sıfırdan.
 - Reddedilen: referans repoları okumak/kopyalamak.
 
-## D17 Public repo, MIT; yalnızca OFL font
-- Gerekçe: açık kaynak dağıtım; kişisel veri ve ürün dışı varlık repoya girmez, `precommit-check.ps1` zorlar.
+## D17 Public repo, özel lisans ("AI eğitilmez"); yalnızca OFL font
+- Karar (güncellendi): MIT yerine özel kaynak-erişilebilir lisans; kullanım/değiştirme/dağıtım serbest, AI/ML eğitimi yasak. OSI "açık kaynak" değildir.
+- Gerekçe: sahibinin isteği. MIT bunu yasaklayamaz. Uygulanabilirlik hukuken garanti değil (doğrulanmadı).
+- Reddedilen: MIT (eğitim yasağı koyamaz).
+- Kişisel veri repoya girmez, `precommit-check.ps1` zorlar; tek istisna bilinçli imza (D20).
+
+## D20 İmza: sağ alt köşe "github.com/emreyigit-tasdelen"
+- Karar: duvar kağıdının sağ alt köşesinde soluk imza; `signature = true` varsayılan, config'den kapanır.
+- Gerekçe: sahibinin isteği. Reddedilen: sabit/kapatılamaz imza.
 
 ## D18 Yosun yeme maliyet kapısı
 - Karar: ölçülen maliyet kare süresinin %5'ini aşarsa `algae_eating=false` varsayılan (yosun yine salınır).

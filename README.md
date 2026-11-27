@@ -40,4 +40,6 @@ Unsigned executables may trigger antivirus or application-control warnings, espe
 
 ## License
 
-MIT. Embedded font: see `assets/font/` (OFL). Inspired by the ASCII art community.
+Source-available, free to use/modify/distribute, but **not for AI training** (see `LICENSE`). This is not an OSI open-source license. Embedded font: see `assets/font/` (OFL). Inspired by the ASCII art community.
+
+Wallpaper signature (bottom-right of the desktop): `github.com/emreyigit-tasdelen` (can be turned off with `signature = false`).

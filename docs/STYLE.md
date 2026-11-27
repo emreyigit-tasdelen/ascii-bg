@@ -44,6 +44,9 @@ Tüm sahne spec'leri bu dosyaya referans verir. Yalnız estetik ilham; kod/görs
 ## 9. HUD (varsayılan kapalı)
 - Sol alt köşe, soluk (%35 opaklık): `fish 9 · letters 41,203 · fps 30`. Tray'den açılır.
 
+## 9.1 İmza
+- Metin: `github.com/emreyigit-tasdelen`. Sağ alt köşe, en sağdaki (dünya sağ-alt) monitörün sağ alt köşesine hizalı, 2 hücre iç boşluk; %35 opaklık, HUD ile aynı font/renk. Yalnız o monitörde; varsayılan açık, `signature = false` ile kapanır. Tam ekran uygulama varken o monitör zaten durur.
+
 ## 10. Hareket dili (balık; diğerleri uyarlar)
 - Gövde: yan profil + kesit elipsleriyle süpürülmüş 3B hacim; dönünce önden/yandan doğru görünür.
 - Yüzme dalgası baştan kuyruğa; genlik ∝ s² (s: 0 baş, 1 kuyruk uç); baş hafif ters salınır; dönüşte omurga C şekli; kuyruk gövdeyi bir vuruş geriden izler, uçta titrer; vuruş frekansı hıza göre artar.
