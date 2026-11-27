@@ -40,4 +40,4 @@ F6 bitti; kalan: kullanıcı görsel kontrolü + push onayı (docs/ROADMAP.md)
 - T5.3: istege bagli tepe silueti + su yansimasi (lanterns.wgsl, [lanterns] scenery/reflection varsayilan kapali, --scenery run-only bayragi); goruntude su bandi ve yansima goruldu; maliyet gurultu icinde. v0.5-lanterns yerel tag
 - T6.1-T6.3: autostart/power incelendi (degisiklik gerekmedi), scripts/release.ps1 (zip+SHA256) calisti, PERF/README guncellendi
 - Temizlik: kare basina WinDesc Vec tahsisi kaldirildi (State.descs yeniden kullanilir)
-- Temizlik: pencere olusturma src/win/window.rs'e tasindi (wallpaper.rs 298 satir); bench 600: ort 21.4 ms, p99 35.7, CPU %32, RAM 211 MB (2 pencere; D22 butcesi ~190 MB uzerinde, dikkat)
+- Temizlik: pencere olusturma src/win/window.rs'e tasindi (wallpaper.rs 298 satir); bench 600: ort 21.4 ms, p99 35.7, CPU %32, RAM 211 MB (2 pencere; D22 ile uyumlu: 2 monitorde <=230 MB; onceki "190" notu hataliydi)
