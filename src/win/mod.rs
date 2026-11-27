@@ -1,5 +1,6 @@
 //! Win32 ortak yardımcılar. Yalnız W API'leri kullanılır.
 
+pub mod desktop;
 pub mod monitors;
 
 use windows::Win32::UI::HiDpi::{

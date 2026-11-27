@@ -7,7 +7,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T0.1 Win32 yardımcıları, DPI farkındalığı, monitör numaralandırma + log
   Dosyalar: src/win/mod.rs, src/win/monitors.rs, build.rs/manifest | Bağımlılık: — | Model: Sonnet
   Kabul: derleniyor; her monitörün konum/boyut/DPI/PRIMARY değeri loglanıyor (DISPLAYn'den sıra çıkarılmıyor); görsel kontrol: log gerçek yerleşimle uyuşuyor.
-- [ ] T0.2 Progman/WorkerW hiyerarşi tespiti (eski + 24H2+) ve tek pencere gömme
+- [x] T0.2 Progman/WorkerW hiyerarşi tespiti (eski + 24H2+) ve tek pencere gömme
   Dosyalar: src/win/desktop.rs | Bağımlılık: T0.1 | Model: Opus
   Kabul: build 26300'de pencere ikonların arkasında görünür; eski kip kodu birim test edilebilir tespit fonksiyonuyla ayrı; görsel kontrol: ikonlar üstte, tıklama geçiyor.
 - [ ] T0.3 Monitör başına düz renk pencere (her monitörde farklı renk)
