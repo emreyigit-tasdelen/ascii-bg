@@ -1,8 +1,11 @@
 //! Sabit adımlı sim döngüsü (varsayılan 30 Hz), çizimden bağımsız.
 
+pub mod blackhole;
+
 use crate::world::World;
 
 /// Sahne arayüzü: CPU'da yalnız ajan durumunu üretir; çizim shader'dadır.
+#[allow(dead_code)] // name/count: F3+ sahneleri HUD için doldurur
 pub trait Scene {
     fn step(&mut self, dt: f32, world: &World);
     /// HUD için: sahne adı ve görünür öğe sayısı (harf/balık/yıldız...).

@@ -8,21 +8,25 @@ pub struct ScenePass {
     ub: wgpu::Buffer,
     bg: wgpu::BindGroup,
     pub view: wgpu::TextureView,
-    pub grid: (u32, u32),
+    base: [f32; 20],
 }
 
 impl ScenePass {
-    pub fn new(device: &wgpu::Device, grid: (u32, u32)) -> Self {
+    /// `kind`: 0 test sahnesi, 1 karadelik.
+    pub fn new(device: &wgpu::Device, grid: (u32, u32), res: (u32, u32), cell: (u32, u32), kind: u32) -> Self {
         let format = wgpu::TextureFormat::Rgba8Unorm;
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("scene_bgl"),
             entries: &[uniform_layout_entry(0, wgpu::ShaderStages::FRAGMENT)],
         });
-        let src = concat!(include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/scene_test.wgsl"));
-        let pipeline = fullscreen_pipeline(device, "scene", src, &bgl, format);
+        let src: String = match kind {
+            1 => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/blackhole.wgsl")].concat(),
+            _ => [include_str!("../../shaders/noise.wgsl"), include_str!("../../shaders/scene_test.wgsl")].concat(),
+        };
+        let pipeline = fullscreen_pipeline(device, "scene", &src, &bgl, format);
         let ub = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("scene_ub"),
-            contents: bytemuck::bytes_of(&[0f32; 4]),
+            contents: bytemuck::bytes_of(&[0f32; 20]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
         let bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -40,11 +44,21 @@ impl ScenePass {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         });
-        Self { pipeline, ub, bg, view: tex.create_view(&Default::default()), grid }
+        let mut base = [0f32; 20];
+        base[0] = grid.0 as f32;
+        base[1] = grid.1 as f32;
+        base[4..8].copy_from_slice(&[res.0 as f32, res.1 as f32, cell.0 as f32, cell.1 as f32]);
+        Self { pipeline, ub, bg, view: tex.create_view(&Default::default()), base }
     }
 
-    pub fn encode(&self, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, time: f32, seed: f32) {
-        let u = [self.grid.0 as f32, self.grid.1 as f32, time, seed];
+    /// `params`: b ve c vec4'leri; `flags`: d (main, others_on, ...).
+    pub fn encode(&self, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, time: f32, seed: f32, params: &[[f32; 4]; 2], flags: [f32; 4]) {
+        let mut u = self.base;
+        u[2] = time;
+        u[3] = seed;
+        u[8..12].copy_from_slice(&params[0]);
+        u[12..16].copy_from_slice(&params[1]);
+        u[16..20].copy_from_slice(&flags);
         queue.write_buffer(&self.ub, 0, bytemuck::bytes_of(&u));
         let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("scene_pass"),

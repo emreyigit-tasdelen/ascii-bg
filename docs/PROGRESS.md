@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-F1 görsel doğrulama (kullanıcı), sonra tag v0.1-core ve F2/T2.1
+T2.2 (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -20,3 +20,4 @@ F1 görsel doğrulama (kullanıcı), sonra tag v0.1-core ve F2/T2.1
 - T1.11: tepsi simgesi (Shell_NotifyIconW, yeni crate yok): sahne/HUD/imza/başlangıç/çıkış, config.save. Not: wallpaper.rs ~495 satır, F1 sonunda bölünecek.
 - T1.12: --bench N + quality.rs (4 kademe, histerezis, 5 test). İlk ölçüm PERF.md'de; RAM bütçeyi aşıyor.
 - Düzeltme: gömülü kipte swapchain görünmüyordu → DirectComposition görseli + Commit, z-sırası DefView altı (D21). Ekran görüntüsüyle doğrulandı (2 monitör).
+- T2.1: karadelik genomu (sim/blackhole.rs), blackhole.wgsl disk (ω∝r^-1.5), sahne seçimi (ScenePass kind), --scene bayrağı, [blackhole] config.

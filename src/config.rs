@@ -4,6 +4,31 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+/// `[blackhole]` tablosu.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BlackholeCfg {
+    /// primary | center
+    pub placement: String,
+    /// stars | off
+    pub others: String,
+    /// random | fire | blue | purple
+    pub palette: String,
+    /// random | on | off
+    pub jet: String,
+}
+
+impl BlackholeCfg {
+    pub const DEFAULT: BlackholeCfg =
+        BlackholeCfg { placement: String::new(), others: String::new(), palette: String::new(), jet: String::new() };
+}
+
+impl Default for BlackholeCfg {
+    fn default() -> Self {
+        Self { placement: "primary".into(), others: "stars".into(), palette: "random".into(), jet: "random".into() }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -16,6 +41,7 @@ pub struct Config {
     pub blend: bool,
     pub bloom: bool,
     pub hud: bool,
+    pub blackhole: BlackholeCfg,
 }
 
 impl Config {
@@ -30,12 +56,13 @@ impl Config {
         blend: true,
         bloom: false,
         hud: false,
+        blackhole: BlackholeCfg::DEFAULT,
     };
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { scene: "aquarium".into(), gpu: "auto".into(), ..Config::DEFAULT }
+        Self { scene: "aquarium".into(), gpu: "auto".into(), blackhole: BlackholeCfg::default(), ..Config::DEFAULT }
     }
 }
 

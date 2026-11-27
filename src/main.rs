@@ -50,7 +50,7 @@ fn main() {
             eprintln!("baska bir ornek zaten calisiyor");
             return;
         }
-        let cfg = match config::config_path().map(|p| config::load_or_create(&p)) {
+        let mut cfg = match config::config_path().map(|p| config::load_or_create(&p)) {
             Some(Ok(c)) => c,
             Some(Err(e)) => {
                 eprintln!("config: {e}");
@@ -58,6 +58,9 @@ fn main() {
             }
             None => config::Config::default(),
         };
+        if let Some(s) = args.iter().position(|a| a == "--scene").and_then(|i| args.get(i + 1)) {
+            cfg.scene = s.clone(); // yalnız bu çalıştırma için (config'e yazılmaz)
+        }
         let seed = args
             .iter()
             .position(|a| a == "--seed")

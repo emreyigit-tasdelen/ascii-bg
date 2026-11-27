@@ -101,6 +101,8 @@ pub struct Renderer {
     fx: (bool, bool),
     /// HUD: açık mı, sahne adı, öğe sayısı (win katmanı doldurur).
     pub hud: (bool, &'static str, u32),
+    /// Sahne seçimi: (tür, genom parametreleri, diğer monitörlerde yıldız).
+    scene: (u32, [[f32; 4]; 2], bool),
     fps_frames: u32,
     fps_since: Instant,
     fps: u32,
@@ -115,6 +117,8 @@ pub struct WinDesc {
     pub scale: f32,
     /// İmza bu pencerenin sağ altına çizilsin mi?
     pub sig: bool,
+    /// Karadelik bu pencerede mi (diğerlerinde yıldız)?
+    pub main: bool,
 }
 
 impl Renderer {
@@ -133,10 +137,19 @@ impl Renderer {
             cell_base,
             fx,
             hud: (false, "", 0),
+            scene: (0, [[0.0; 4]; 2], false),
             fps_frames: 0,
             fps_since: Instant::now(),
             fps: 0,
         })
+    }
+
+    /// Sahne türü değişirse pencere kaynakları yeniden kurulur; parametreler her karede güncellenir.
+    pub fn set_scene(&mut self, kind: u32, params: [[f32; 4]; 2], others_on: bool) {
+        if self.scene.0 != kind {
+            self.wins.clear();
+        }
+        self.scene = (kind, params, others_on);
     }
 
     /// Blend/bloom değişimi (kalite kademesi): pencere kaynakları yeniden kurulur.
@@ -153,7 +166,7 @@ impl Renderer {
         let cell = cell_px(self.cell_base.0, self.cell_base.1, d.scale);
         let grid = grid_for(d.w, d.h, cell);
         let atlas = atlas::build(&self.gpu.device, &self.gpu.queue, cell.0, cell.1);
-        let scene = scene_pass::ScenePass::new(&self.gpu.device, grid);
+        let scene = scene_pass::ScenePass::new(&self.gpu.device, grid, (d.w, d.h), cell, self.scene.0);
         let fmt = ws.config.format;
         let post = post::Post::new(&self.gpu.device, fmt, (d.w, d.h), self.fx.0, self.fx.1, 2.0 * d.scale);
         let ascii = ascii_pass::AsciiPass::new(&self.gpu.device, fmt, &scene.view, &atlas, (d.w, d.h), cell, grid);
@@ -212,7 +225,8 @@ impl Renderer {
             } else {
                 w.ascii.set_text(1, 0, 0, 0.0, b"");
             }
-            w.scene.encode(&self.gpu.queue, &mut enc, t, self.seed);
+            let flags = [d.main as u32 as f32, self.scene.2 as u32 as f32, 0.0, 0.0];
+            w.scene.encode(&self.gpu.queue, &mut enc, t, self.seed, &self.scene.1, flags);
             w.ascii.encode(&self.gpu.queue, &mut enc, &w.post.cur_view, t, self.seed);
             w.post.encode(&mut enc, &frame.texture);
             self.gpu.queue.submit(Some(enc.finish()));

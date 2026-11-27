@@ -4,11 +4,26 @@ use super::wallpaper::{State, RENDER_TIMER, STATE};
 use crate::config::Config;
 use crate::render::{Renderer, WinDesc};
 use crate::win::layout::Rect;
-use crate::win::power;
+use crate::sim::blackhole::Genome;
+use crate::win::{power, tray};
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::*;
+
+/// Karadelik/ana sahne penceresi: `placement` primary → (0,0)'daki monitör, center → dünya merkezi.
+fn main_window(st: &State) -> Option<isize> {
+    let pick = |f: &dyn Fn(&super::wallpaper::Win) -> bool| st.wins.iter().find(|w| f(w)).map(|w| w.hwnd);
+    let first = || st.wins.iter().min_by_key(|w| (w.rect.0, w.rect.1)).map(|w| w.hwnd);
+    if st.cfg.blackhole.placement == "center" {
+        if let Some((x, y, w, h)) = st.world.bounds() {
+            let (cx, cy) = (x + w / 2, y + h / 2);
+            let hit = pick(&|m| cx >= m.rect.0 && cx < m.rect.0 + m.rect.2 && cy >= m.rect.1 && cy < m.rect.1 + m.rect.3);
+            return hit.or_else(first);
+        }
+    }
+    pick(&|m| m.rect.0 == 0 && m.rect.1 == 0).or_else(first)
+}
 
 /// Pencere başına duraklatma bayrakları ve genel duraklatma (kilit/ekran kapalı).
 fn pause_flags(st: &State) -> (Vec<bool>, bool) {
@@ -97,20 +112,27 @@ pub(super) fn render_frame() {
         .iter()
         .max_by_key(|w| (w.rect.0 + w.rect.2, w.rect.1 + w.rect.3))
         .map(|w| w.hwnd);
+    let main_hwnd = main_window(st);
     let sig_on = st.cfg.signature;
     let descs: Vec<WinDesc> = st
         .wins
         .iter()
         .zip(per.iter())
         .filter(|(_, p)| !**p)
-        .map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale, sig: sig_on && Some(w.hwnd) == sig_hwnd })
+        .map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale, sig: sig_on && Some(w.hwnd) == sig_hwnd, main: Some(w.hwnd) == main_hwnd })
         .collect();
-    let hud = st.sim.as_ref().map(|s| (s.scene.name(), s.scene.count()));
+    let hud_name = tray::SCENES.iter().copied().find(|n| *n == st.cfg.scene).unwrap_or("");
     let hud_on = st.cfg.hud;
+    let (kind, params) = if st.cfg.scene == "blackhole" {
+        (1, Genome::from_seed(st.seed, &st.cfg.blackhole).params())
+    } else {
+        (0, [[0.0; 4]; 2])
+    };
+    let others_on = st.cfg.blackhole.others != "off";
     let t0 = Instant::now();
     if let Some(r) = st.renderer.as_mut() {
-        let (n, c) = hud.unwrap_or(("", 0));
-        r.hud = (hud_on, n, c);
+        r.hud = (hud_on, hud_name, 0);
+        r.set_scene(kind, params, others_on);
         r.render(&descs);
     }
     let ms = t0.elapsed().as_secs_f32() * 1000.0;

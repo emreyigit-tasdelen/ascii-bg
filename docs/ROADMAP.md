@@ -69,7 +69,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
   Kabul: sağ alt monitörün sağ alt köşesinde soluk imza; config ile kapanır; görsel kontrol: köşe hizası.
 
 ## F2 Karadelik
-- [ ] T2.1 Karadelik genomu ve shader iskeleti (disk düzlemi dönüşümü, yarıçap/açı)
+- [x] T2.1 Karadelik genomu ve shader iskeleti (disk düzlemi dönüşümü, yarıçap/açı)
   Dosyalar: src/sim/blackhole.rs, shaders/blackhole.wgsl | Bağımlılık: T1.12 | Model: Opus
   Kabul: disk görünür, ω∝r^-1.5; bench kaydı.
 - [ ] T2.2 Lensleme + foton halkası + arka yarı halka
