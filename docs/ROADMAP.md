@@ -134,12 +134,12 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
   Kabul: maliyet ölçülür; bütçeyi aşarsa kapalı. Tag v0.5-lanterns.
 
 ## F6 Cila
-- [ ] T6.1 Otomatik başlangıç cilası ve pil/güç davranışı doğrulaması
+- [x] T6.1 Otomatik başlangıç cilası ve pil/güç davranışı doğrulaması
   Dosyalar: src/win/autostart.rs, src/win/power.rs | Bağımlılık: T1.11 | Model: Sonnet
   Kabul: kullanıcı açınca HKCU Run yazılır, kapatınca silinir.
-- [ ] T6.2 Sürüm zip'i (release script) + SHA256
+- [x] T6.2 Sürüm zip'i (release script) + SHA256
   Dosyalar: scripts/release.ps1 | Bağımlılık: T6.1 | Model: Sonnet
   Kabul: zip içinde exe, LICENSE, font lisansı, README; kişisel yol içermiyor.
-- [ ] T6.3 Tüm sahnelerin PERF.md tablosu (iki GPU, pil/priz) ve README görselleri
+- [x] T6.3 Tüm sahnelerin PERF.md tablosu (iki GPU, pil/priz) ve README görselleri
   Dosyalar: docs/PERF.md, README.md | Bağımlılık: T6.2 | Model: Haiku
   Kabul: tablo dolu; görseller kullanıcının kendi kaydı; GitHub release (onaylı). Tag v1.0.

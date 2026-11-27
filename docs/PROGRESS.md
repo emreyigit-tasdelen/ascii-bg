@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-F6 (T6.1) (docs/ROADMAP.md)
+F6 bitti; kalan: kullanıcı görsel kontrolü + push onayı (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -38,3 +38,4 @@ F6 (T6.1) (docs/ROADMAP.md)
 - T4.2: Samanyolu bandi + bulutsu (stars.wgsl); T4.3: kayan yildiz (Poisson 1/14 sn) ve kuyruklu yildiz (1/90 sn), dunya koordinatinda, sim/stars.rs, 2 birim test; ASCIIBG_STARS_RATE hata ayiklama carpani. Goruntude kayan yildiz izi goruldu; bulutsu biraz lekeli (kullanici gozu). v0.4-stars yerel tag
 - T5.1: sim/lanterns.rs (Poisson dogum 1/5 sn, festival dalgasi ort 12 dk, kaldirma+yukseklikle artan ruzgar, omur/ust cikis), 4 birim test. T5.2: lanterns.wgsl govde+alev titremesi+halo+ip+derinlik+sonme; goruntude goruldu. Sahne turu 4; en cok 24 fener (paket siniri)
 - T5.3: istege bagli tepe silueti + su yansimasi (lanterns.wgsl, [lanterns] scenery/reflection varsayilan kapali, --scenery run-only bayragi); goruntude su bandi ve yansima goruldu; maliyet gurultu icinde. v0.5-lanterns yerel tag
+- T6.1-T6.3: autostart/power incelendi (degisiklik gerekmedi), scripts/release.ps1 (zip+SHA256) calisti, PERF/README guncellendi

@@ -26,3 +26,6 @@ Not: bench fps sınırını kaldırır (≈60 fps, Fifo); CPU %20,5 (1 çekirdek
 | 2026-11-28 | T4.1 | yildizlar (3 katman) | 0, blend açık | 2.560x1.440 + 1.920x1.080 | Iris Xe / DX12 | priz? (doğrulanmadı) | ort 17.9 / p99 32.5 (sabit maliyet baskın: ASCII+post+vsync; sahne payı ayrıştırılamadı) | CPU %45 (bench) | 199 |
 | 2026-11-28 | T5.2 | fenerler (≤24) | 0, blend açık | 2.560x1.440 + 1.920x1.080 | Iris Xe / DX12 | priz? (doğrulanmadı) | ort 20.78 / p99 35.57 | CPU %17.6 (bench) | 196 |
 | 2026-11-28 | T5.3 | fenerler + manzara + yansima (--scenery) | 0, blend açık | 2.560x1.440 + 1.920x1.080 | Iris Xe / DX12 | priz? (doğrulanmadı) | ort 20.0 / p99 34.9 (manzarasız 20.8: fark ölçüm gürültüsü içinde) | CPU %36.6 (bench) | 199 | varsayılan KAPALI (lanterns.scenery/reflection) |
+
+## T6.3 özeti
+Tüm sahneler tek GPU'da (Iris Xe / DX12) ölçüldü; ikinci GPU ve pil/priz karşılaştırması DOĞRULANMADI (donanım yok / kullanıcı ölçümü gerekir). Sahneler arası fark ölçüm gürültüsü içinde; kare süresi büyük ölçüde sabit maliyet + vsync.
