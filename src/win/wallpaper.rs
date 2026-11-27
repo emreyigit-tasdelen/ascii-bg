@@ -365,7 +365,11 @@ fn render_frame() {
         .filter(|(_, p)| !**p)
         .map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale, sig: sig_on && Some(w.hwnd) == sig_hwnd })
         .collect();
+    let hud = st.sim.as_ref().map(|s| (s.scene.name(), s.scene.count()));
+    let hud_on = st.cfg.hud;
     if let Some(r) = st.renderer.as_mut() {
+        let (n, c) = hud.unwrap_or(("", 0));
+        r.hud = (hud_on, n, c);
         r.render(&descs);
     }
 }

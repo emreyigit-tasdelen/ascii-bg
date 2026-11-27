@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-T1.13 (docs/ROADMAP.md)
+T1.11 (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -16,3 +16,4 @@ T1.13 (docs/ROADMAP.md)
 - 2026-11-27: F0 geçti. T1.1–T1.6 render hattı (gpu, yüzey, atlas, sahne+ascii geçişi, rng, noise).
 - T1.10: post.wgsl + post.rs (blend 0.82, bloom config'ten; PERF maliyeti T1.12 bench'te ölçülecek)
 - T1.14: imza github.com/emreyigit-tasdelen sağ-alt monitörde, %35 opaklık (ascii.wgsl yer paylaşımı)
+- T1.13: HUD (config hud=true; 'sahne | letters N | fps F', sol üst, tray anahtarı T1.11'de)

@@ -15,6 +15,7 @@ pub struct Config {
     pub cell_h: u32,
     pub blend: bool,
     pub bloom: bool,
+    pub hud: bool,
 }
 
 impl Config {
@@ -28,6 +29,7 @@ impl Config {
         cell_h: 10,
         blend: true,
         bloom: false,
+        hud: false,
     };
 }
 

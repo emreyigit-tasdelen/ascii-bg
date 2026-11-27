@@ -60,7 +60,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [ ] T1.12 `--bench N` ve uyarlanır kalite kademeleri (histerezis)
   Dosyalar: src/bench.rs, src/quality.rs | Bağımlılık: T1.10 | Model: Opus
   Kabul: bench ort/p99/CPU/RAM çıktısı; birim test: histerezis; PERF.md'ye ilk satırlar. Tag v0.1-core (onaylı).
-- [ ] T1.13 HUD (`fish · letters · fps`), varsayılan kapalı
+- [x] T1.13 HUD (`fish · letters · fps`), varsayılan kapalı
   Dosyalar: src/render/hud.rs | Bağımlılık: T1.5, T1.11 | Model: Haiku
   Kabul: tray'den açılınca köşede soluk metin.
 

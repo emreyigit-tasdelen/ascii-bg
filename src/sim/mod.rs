@@ -5,6 +5,13 @@ use crate::world::World;
 /// Sahne arayüzü: CPU'da yalnız ajan durumunu üretir; çizim shader'dadır.
 pub trait Scene {
     fn step(&mut self, dt: f32, world: &World);
+    /// HUD için: sahne adı ve görünür öğe sayısı (harf/balık/yıldız...).
+    fn name(&self) -> &'static str {
+        "null"
+    }
+    fn count(&self) -> u32 {
+        0
+    }
 }
 
 /// Boş sahne (F1): shader sahnesi yalnız zamana bağlı.

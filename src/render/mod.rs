@@ -9,6 +9,7 @@ pub mod scene_pass;
 pub mod surface;
 
 use std::collections::HashMap;
+use std::io::Write;
 use std::time::Instant;
 use windows::Win32::Foundation::HWND;
 
@@ -98,6 +99,11 @@ pub struct Renderer {
     seed: f32,
     cell_base: (u32, u32),
     fx: (bool, bool),
+    /// HUD: açık mı, sahne adı, öğe sayısı (win katmanı doldurur).
+    pub hud: (bool, &'static str, u32),
+    fps_frames: u32,
+    fps_since: Instant,
+    fps: u32,
 }
 
 /// Render edilecek pencere: tutamaç, piksel boyutu, DPI ölçeği.
@@ -125,6 +131,10 @@ impl Renderer {
             seed: (seed % 1000) as f32 * 0.137,
             cell_base,
             fx,
+            hud: (false, "", 0),
+            fps_frames: 0,
+            fps_since: Instant::now(),
+            fps: 0,
         })
     }
 
@@ -145,6 +155,19 @@ impl Renderer {
     pub fn render(&mut self, descs: &[WinDesc]) {
         self.wins.retain(|k, _| descs.iter().any(|d| d.hwnd == *k));
         let t = self.start.elapsed().as_secs_f32();
+        self.fps_frames += 1;
+        if self.fps_since.elapsed().as_secs_f32() >= 1.0 {
+            self.fps = (self.fps_frames as f32 / self.fps_since.elapsed().as_secs_f32()).round() as u32;
+            self.fps_frames = 0;
+            self.fps_since = Instant::now();
+        }
+        let mut hud_buf = [0u8; 32];
+        let mut hud_len = 0;
+        if self.hud.0 {
+            let mut cur = &mut hud_buf[..];
+            let _ = write!(cur, "{} | letters {} | fps {}", self.hud.1, self.hud.2, self.fps);
+            hud_len = 32 - cur.len();
+        }
         for d in descs {
             let stale = self.wins.get(&d.hwnd).is_none_or(|w| w.size != (d.w, d.h) || w.scale != d.scale);
             if stale {
@@ -174,6 +197,11 @@ impl Renderer {
                 w.ascii.set_text(0, g.0 as i32 - n - 1, g.1 as i32 - 2, 0.35, SIGNATURE.as_bytes());
             } else {
                 w.ascii.set_text(0, 0, 0, 0.0, b"");
+            }
+            if hud_len > 0 {
+                w.ascii.set_text(1, 1, 1, 0.8, &hud_buf[..hud_len]);
+            } else {
+                w.ascii.set_text(1, 0, 0, 0.0, b"");
             }
             w.scene.encode(&self.gpu.queue, &mut enc, t, self.seed);
             w.ascii.encode(&self.gpu.queue, &mut enc, &w.post.cur_view, t, self.seed);
