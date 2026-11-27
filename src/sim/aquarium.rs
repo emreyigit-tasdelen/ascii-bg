@@ -1,5 +1,6 @@
 //! Akvaryum sahnesi: balıklar (fish.rs) + yönlendirme (steering.rs). GPU'ya paketler.
 
+use super::algae::{self, Algae};
 use super::fish::{Fishes, MAX_SEG};
 use super::{steering, Scene};
 use crate::world::World;
@@ -8,11 +9,14 @@ pub const MAX_FISH: usize = 24;
 /// Balık başına vec4: 7 (omurga çiftleri) + 2 (meta, vuruş/kuyruk/yüzgeç).
 pub const VEC4_PER_FISH: usize = 9;
 /// Paket uzunluğu (f32): MAX_FISH balık.
-pub const PACK_LEN: usize = MAX_FISH * VEC4_PER_FISH * 4;
+pub const FISH_LEN: usize = MAX_FISH * VEC4_PER_FISH * 4;
+/// Toplam paket: balıklar sonra yosunlar.
+pub const PACK_LEN: usize = FISH_LEN + algae::PACK_LEN;
 
 pub struct AquariumScene {
     seed: u64,
     fishes: Option<Fishes>,
+    algae: Option<Algae>,
     t: f32,
     /// Kuyruk vuruş fazı (rad), balık başına; hıza bağlı frekansla birikir.
     phase: [f32; MAX_FISH],
@@ -20,7 +24,7 @@ pub struct AquariumScene {
 
 impl AquariumScene {
     pub fn new(seed: u64) -> Self {
-        Self { seed, fishes: None, t: 0.0, phase: [0.0; MAX_FISH] }
+        Self { seed, fishes: None, algae: None, t: 0.0, phase: [0.0; MAX_FISH] }
     }
 }
 
@@ -31,8 +35,12 @@ impl Scene for AquariumScene {
             let n = (6 + world.rects.len() * 4).min(MAX_FISH);
             let area = (b.0 as f32 + 100.0, b.1 as f32 + 100.0, (b.0 + b.2) as f32 - 100.0, (b.1 + b.3) as f32 - 100.0);
             self.fishes = Some(Fishes::spawn(self.seed, n, area));
+            self.algae = Some(Algae::spawn(self.seed, world));
         }
         self.t += dt;
+        if let Some(a) = self.algae.as_mut() {
+            a.step(dt, self.t, self.fishes.as_ref());
+        }
         if let Some(f) = self.fishes.as_mut() {
             steering::step(f, world, self.t, dt);
             for i in 0..f.len() {
@@ -67,7 +75,9 @@ impl Scene for AquariumScene {
             p[28..32].copy_from_slice(&[f.depth[i], g.length, g.segments as f32, g.species as f32]);
                         p[32..36].copy_from_slice(&[self.phase[i], g.tail_len, g.tail_fan_deg.to_radians(), g.fin_scale]);
         }
-        f.len() as u32
+        // Yosunlar balık bölümünün ardına; sayılar tek değerde: balık | yosun << 8.
+        let na = self.algae.as_ref().map_or(0, |a| a.pack(&mut out[FISH_LEN..]));
+        f.len() as u32 | na << 8
     }
 }
 
@@ -83,7 +93,8 @@ mod tests {
         assert_eq!(s.pack(&mut buf), 0);
         s.step(1.0 / 30.0, &w);
         let n = s.pack(&mut buf);
-        assert_eq!(n, 10);
+        assert_eq!(n & 255, 10);
+        assert!(n >> 8 > 0, "yosun paketlendi");
         assert!(buf[29] >= 160.0 && buf[29] <= 420.0, "uzunluk meta'da");
         assert!(buf[0] >= 0.0 && buf[0] <= 1920.0);
     }

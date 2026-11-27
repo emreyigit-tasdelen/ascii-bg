@@ -20,3 +20,4 @@ Hibrit GPU'lu makinede her iki GPU'da, pilde ve prizde ayrı ölçülür. Bütç
 
 Not: bench fps sınırını kaldırır (≈60 fps, Fifo); CPU %20,5 (1 çekirdek) bu yüzden 30 fps varsayılanından yüksektir. RAM aşımı (159 MB) F1 sonrası araştırılacak (pencere başına dokular + DX12 tabanı). Bloom maliyeti henüz ölçülmedi (config `bloom=true` ile `--bench`).
 | 2026-11-28 | T3.3 | akvaryum, 10 balik | 0, blend açık | 2.560x1.440 + 1.920x1.080 | Iris Xe / DX12 | priz? (doğrulanmadı) | ort 18.4 / p99 34.9 (vsync dahil) | CPU %27,8 (bench, fps sınırsız) | 198 (BÜTÇE AŞIK: 100) |
+| 2026-11-28 | T3.6 | akvaryum + yosun (16 zincir) | 0, blend açık | 2.560x1.440 + 1.920x1.080 | Iris Xe / DX12 | priz? (doğrulanmadı) | ort 19–26 / p99 ~36 (3 ölçüm, gürültülü; T3.3'e göre belirgin fark yok) | CPU %21–33 (bench) | 197–200 (BÜTÇE AŞIK: 100) |

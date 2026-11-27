@@ -1,5 +1,6 @@
 //! Sabit adımlı sim döngüsü (varsayılan 30 Hz), çizimden bağımsız.
 
+pub mod algae;
 pub mod aquarium;
 pub mod blackhole;
 #[allow(dead_code)] // T3.2+ sahne kullanır

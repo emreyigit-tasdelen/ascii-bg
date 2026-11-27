@@ -8,7 +8,8 @@ struct S {
 };
 struct F {
     hdr: vec4<f32>, // pencere dünya ofseti xy, balık sayısı
-    v: array<vec4<f32>, 216>, // balık başına 9: 7 omurga çifti, (derinlik, uzunluk, segment, tür), (faz, kuyruk, yelpaze, yüzgeç)
+    v: array<vec4<f32>, 336>, // 216 balık + 120 yosun (zincir başına 5 vec4)
+    // // balık başına 9: 7 omurga çifti, (derinlik, uzunluk, segment, tür), (faz, kuyruk, yelpaze, yüzgeç)
 };
 @group(0) @binding(0) var<uniform> s: S;
 @group(0) @binding(1) var<uniform> fb: F;
@@ -58,6 +59,26 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     var b = 0.05 + 0.05 * (1.0 - vy) + 0.03 * fbm(vec2<f32>(pos.x * 0.03 + s.a.z * 0.15, pos.y * 0.05));
     var col = vec3<f32>(0.1, 0.35, 0.6);
     var best_z = 2.0;
+    // Yosunlar: köke doğru ince, yeşil, balıkların arkasında.
+    let na = u32(fb.hdr.w);
+    var algae_hit = false;
+    for (var c = 0u; c < na; c = c + 1u) {
+        let ab = 216u + c * 5u;
+        let top = fb.v[ab + 4u].zw;
+        if (length(wp - top) > 320.0) { continue; }
+        for (var j = 0u; j < 9u; j = j + 1u) {
+            let pa = spine(ab, j);
+            let pb = spine(ab, j + 1u);
+            let si = seg_info(wp, pa, pb);
+            let wd = mix(7.0, 2.0, (f32(j) + si.y) / 9.0);
+            if (si.x < wd) {
+                let u = si.z / wd;
+                b = 0.22 + 0.35 * sqrt(max(1.0 - u * u, 0.0)) * (0.7 + 0.3 * f32(j) / 9.0);
+                col = vec3<f32>(0.2, 0.75, 0.3);
+                algae_hit = true;
+            }
+        }
+    }
     var pts: array<vec2<f32>, 14>;
     for (var i = 0u; i < n; i = i + 1u) {
         let base = i * 9u;

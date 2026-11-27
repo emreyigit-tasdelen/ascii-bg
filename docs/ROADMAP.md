@@ -101,7 +101,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T3.5 Desen (koi/japon türleri), göz/ağız, pul parıltısı
   Dosyalar: shaders/aquarium.wgsl | Bağımlılık: T3.3 | Model: Sonnet
   Kabul: her koi farklı; türler ayırt edilir.
-- [ ] T3.6 Yosun verlet zincirleri (salınım)
+- [x] T3.6 Yosun verlet zincirleri (salınım)
   Dosyalar: src/sim/algae.rs | Bağımlılık: T3.1 | Model: Sonnet
   Kabul: akıntı ve balık dalgasıyla salınır; bench kaydı.
 - [ ] T3.7 Yosun yeme (acıkma, ısırma, yeniden büyüme) ve %5 kapısı
