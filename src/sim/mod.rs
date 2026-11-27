@@ -3,6 +3,8 @@
 pub mod blackhole;
 #[allow(dead_code)] // T3.2+ sahne kullanır
 pub mod fish;
+#[allow(dead_code)] // T3.x sahne kullanır
+pub mod steering;
 
 use crate::world::World;
 

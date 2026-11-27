@@ -89,7 +89,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T3.1 Balık genomu + omurga zinciri (lider-takipçi) CPU sim, SoA
   Dosyalar: src/sim/aquarium.rs, src/sim/fish.rs | Bağımlılık: T1.12 | Model: Opus
   Kabul: birim test: segment uzunluğu korunur; `--seed` tekrarlanır.
-- [ ] T3.2 Yönlendirme (gezinme gürültüsü, kaçınma, dünya sınırı, kişilik)
+- [x] T3.2 Yönlendirme (gezinme gürültüsü, kaçınma, dünya sınırı, kişilik)
   Dosyalar: src/sim/steering.rs | Bağımlılık: T3.1, T1.7 | Model: Opus
   Kabul: balıklar sınırdan çıkmaz, birbirinden kaçınır; bitişik monitörler arası geçer (birim test: sahte yerleşim).
 - [ ] T3.3 Balık render: kesit elipslerinden gövde, ışık, derinlik

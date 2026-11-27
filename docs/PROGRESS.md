@@ -6,7 +6,7 @@
 - Kullanıcı görsel testi bekliyor: `--embed-test` (15 sn). F0 geçilmeden F1'e başlanmaz.
 
 ## Sıradaki adım
-T3.2 (docs/ROADMAP.md)
+T3.3 (docs/ROADMAP.md)
 
 - F0 görsel testi geçti (kullanıcı). T1.1–T1.6 kodlandı: wgpu (DX12, Iris Xe LowPower), swapchain, Cascadia Mono OFL atlas (yerel kopya, indirme yok), hücre dokusu + ASCII geçişi + test sahnesi (fbm). Görsel doğrulama bekliyor (`--embed-test --secs N`).
 
@@ -26,3 +26,4 @@ T3.2 (docs/ROADMAP.md)
 - T2.4: kivilcim, madde akintisi, parlama+sok halkasi (Poisson); olaylar ekran goruntusunde akinti dogrulandi
 - T2.5: ana olmayan monitorlerde seyrek yildiz alani (others=stars) veya bosluk (off); ana monitorde karadelik dogrulandi, ikinci monitor tam gorulemedi
 - T3.1: sim/fish.rs balik genomu (aralıklar sahne dosyasindan) + SoA omurga zinciri; 3 birim test
+- T3.2: sim/steering.rs gezinme gurultusu, kacinma, dunya siniri, kisilik hizlari; 3 birim test (sahte iki monitor gecisi dahil)
