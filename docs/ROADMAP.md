@@ -86,7 +86,7 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
   Kabul: karadelik yalnız seçilen monitörde; diğerlerinde sönük yıldız; kademe düşüşü çalışıyor. Tag v0.2-blackhole.
 
 ## F3 Akvaryum
-- [ ] T3.1 Balık genomu + omurga zinciri (lider-takipçi) CPU sim, SoA
+- [x] T3.1 Balık genomu + omurga zinciri (lider-takipçi) CPU sim, SoA
   Dosyalar: src/sim/aquarium.rs, src/sim/fish.rs | Bağımlılık: T1.12 | Model: Opus
   Kabul: birim test: segment uzunluğu korunur; `--seed` tekrarlanır.
 - [ ] T3.2 Yönlendirme (gezinme gürültüsü, kaçınma, dünya sınırı, kişilik)

@@ -1,6 +1,8 @@
 //! Sabit adımlı sim döngüsü (varsayılan 30 Hz), çizimden bağımsız.
 
 pub mod blackhole;
+#[allow(dead_code)] // T3.2+ sahne kullanır
+pub mod fish;
 
 use crate::world::World;
 
