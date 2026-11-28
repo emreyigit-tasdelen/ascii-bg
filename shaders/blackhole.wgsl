@@ -35,16 +35,14 @@ fn disk_emit(r: f32, phid: f32, t: f32) -> f32 {
 // Video: 20 sn'lik uçuş döngüsü; disk ilk 10 sn'de büyür (yörünge sayısı artar).
 fn tloop() -> f32 { return s.a.z - 20.0 * floor(s.a.z / 20.0); }
 fn span(t: f32, a: f32, b: f32) -> f32 { return clamp((t - a) / (b - a), 0.0, 1.0); }
-fn rout_m() -> f32 { return mix(11.4, 21.0, smoothstep(0.0, 10.0, s.a.z)); }
+fn rout_m() -> f32 { return 18.0; }
 // Kamera yüksekliği (disk düzleminden, rad): 0-6 sn kenardan, 6-13 sn kutba yükselir, sonra sıyırır.
 fn incl_of(t: f32) -> f32 {
-    return 0.22 + 0.48 * pow(sin(3.14159265 * span(t, 5.5, 13.8)), 1.1) - 0.12 * smoothstep(13.8, 20.0, t);
+    return 0.30;
 }
 // Jet şiddeti: 18% taban, 5-12 sn'de ~72%, 17-19 sn'de ~115% parlama.
 fn jet_amp(t: f32) -> f32 {
-    let a = 0.72 * sin(3.14159265 * span(t, 5.2, 11.8));
-    let f = 1.15 * smoothstep(16.3, 18.5, t) * (1.0 - smoothstep(19.3, 20.0, t));
-    return max(max(0.18, a), f);
+    return 0.35;
 }
 fn rout_p() -> f32 { return rout_m() / 5.196; }
 
@@ -206,30 +204,24 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let res = s.e.xy;
     let R = s.b.x * res.x; // gölge yarıçapı (px): genişliğin 1/10'u (çap 1/5)
     let cellpos = pos.xy * s.e.zw;
-    let p = vec2<f32>(cellpos.x - res.x * 0.5, res.y * 0.5 - cellpos.y) / R; // y yukarı, gölge=1
+    // d.zw: bu pencere merkezinden karadelik merkezine px farkı (ana monitörde 0).
+    let p = vec2<f32>(cellpos.x - res.x * 0.5 - s.d.z, res.y * 0.5 - cellpos.y + s.d.w) / R; // y yukarı, gölge=1
     let t = s.a.z;
     let tl = tloop();
     let rho = length(p);
     // Ana olmayan monitör: seyrek sönük yıldız alanı (others=stars) ya da boşluk.
-    if (s.d.x < 0.5) {
-        if (s.d.y > 0.5) {
-            let sb = star_at(p * 0.8 + vec2<f32>(7.0, 3.0)) * 0.7;
-            return vec4<f32>(select(palette(sb), garg(sb, 1.0), s.c.z > 2.5), clamp(sb, 0.0, 0.999));
-        }
-        return vec4<f32>(0.0, 0.0, 0.0, 0.0);
-    }
-    // Kamera yuvarlanması (video: roll = 0.11 sin(0.45 t)).
-    let rl = 0.11 * sin(0.45 * t);
+    // Her monitörde aynı karadelik (sabit kamera, şekil değişmez).
+    let rl = 0.0;
     let q = vec2<f32>(cos(rl) * p.x + sin(rl) * p.y, -sin(rl) * p.x + cos(rl) * p.y);
     let tr = trace(q, t);
     var b = tr.x;
     var sb = 0.0;
-    if (tr.y > 0.0) { sb = tr.y * star_at(vec2<f32>(tr.z, tr.w) * 30.0) * 0.9; }
+    if (tr.y > 0.0) { sb = tr.y * star_at(vec2<f32>(tr.z, tr.w) * 30.0 + vec2<f32>(t * 0.45, t * 0.28)) * 0.9 * (0.65 + 0.35 * sin(t * 2.3 + dot(vec2<f32>(tr.z, tr.w), vec2<f32>(91.0, 57.0)))); }
     b = b + sb;
     // Foton halkası vurgusu (ASCII'de okunur olsun).
     b = max(b, 0.85 * exp(-pow((rho - 1.0) / 0.03, 2.0)));
-    let jb = jet(q, t, jet_amp(tl)) * select(0.0, 1.0, rho > 1.0) * (1.0 - clamp(tr.x * 1.6, 0.0, 0.85));
-    let bu = burst(p, tl) * select(0.0, 1.0, rho > 1.0);
+    let jb = 0.0;
+    let bu = 0.0;
     let disk_b = b;
     b = max(b, max(jb, bu));
     let bb = clamp(b, 0.0, 1.0);

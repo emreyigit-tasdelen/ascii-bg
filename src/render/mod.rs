@@ -200,6 +200,8 @@ impl Renderer {
             let _ = write!(cur, "{} | letters {} | fps {}", self.hud.1, self.hud.2, self.fps);
             hud_len = 32 - cur.len();
         }
+        // Karadelik ana monitörün merkezinde; diğer monitörlerde etkileri sürer (dünya px farkı).
+        let mc = descs.iter().find(|d| d.main).or(descs.first()).map_or((0.0, 0.0), |d| (d.origin.0 as f32 + d.w as f32 * 0.5, d.origin.1 as f32 + d.h as f32 * 0.5));
         for d in descs {
             let stale = self.wins.get(&d.hwnd).is_none_or(|w| w.size != (d.w, d.h) || w.scale != d.scale);
             if stale {
@@ -240,7 +242,7 @@ impl Renderer {
             } else {
                 w.ascii.set_text(1, 0, 0, 0.0, b"");
             }
-            let flags = [d.main as u32 as f32, self.scene.2 as u32 as f32, self.scene.3[0], self.scene.3[1]];
+            let flags = [d.main as u32 as f32, self.scene.2 as u32 as f32, mc.0 - (d.origin.0 as f32 + d.w as f32 * 0.5), mc.1 - (d.origin.1 as f32 + d.h as f32 * 0.5)];
             let fd = scene_pass::FishData { origin: (d.origin.0 as f32, d.origin.1 as f32), count: self.fish.1, data: &self.fish.0 };
             w.scene.encode(&self.gpu.queue, &mut enc, (t, self.seed), &self.scene.1, flags, &fd);
             w.ascii.encode(&self.gpu.queue, &mut enc, &w.post.cur_view, t, self.seed, self.oled.min(3));
