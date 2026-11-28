@@ -223,19 +223,20 @@ impl Renderer {
                 }
             };
             let mut enc = self.gpu.device.create_command_encoder(&Default::default());
+            // Çalışma alanının sağ altı (görev çubuğunun üstü): pay gerçek px'ten hücreye çevrilir.
+            let g = w.grid;
+            let (cw, ch) = cell_px(self.cell_base.0, self.cell_base.1, d.scale);
+            let rows = d.inset.1.div_ceil(ch.max(1)) as i32;
+            let cols = d.inset.0.div_ceil(cw.max(1)) as i32;
             if d.sig {
-                let g = w.grid;
                 let n = SIGNATURE.len() as i32;
-                // Çalışma alanının sağ altı (görev çubuğunun üstü): pay gerçek px'ten hücreye çevrilir.
-                let (cw, ch) = cell_px(self.cell_base.0, self.cell_base.1, d.scale);
-                let rows = d.inset.1.div_ceil(ch.max(1)) as i32;
-                let cols = d.inset.0.div_ceil(cw.max(1)) as i32;
                 w.ascii.set_text(0, g.0 as i32 - n - 2 - cols, g.1 as i32 - 2 - rows, 0.9, SIGNATURE.as_bytes());
             } else {
                 w.ascii.set_text(0, 0, 0, 0.0, b"");
             }
+            // HUD: imzanın bir satır üstünde, sağa hizalı.
             if hud_len > 0 {
-                w.ascii.set_text(1, 1, 1, 0.8, &hud_buf[..hud_len]);
+                w.ascii.set_text(1, g.0 as i32 - hud_len as i32 - 2 - cols, g.1 as i32 - 3 - rows, 0.8, &hud_buf[..hud_len]);
             } else {
                 w.ascii.set_text(1, 0, 0, 0.0, b"");
             }

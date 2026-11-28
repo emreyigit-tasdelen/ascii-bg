@@ -16,6 +16,9 @@ const ID_HUD: u32 = 110;
 const ID_OLED0: u32 = 120;
 const OLED_LABELS: [PCWSTR; 4] = [w!("OLED: kapalı"), w!("OLED: hafif"), w!("OLED: orta"), w!("OLED: tam siyah")];
 const ID_AUTO: u32 = 112;
+const ID_PAL0: u32 = 160;
+const PAL_NAMES: [&str; 5] = ["gargantua", "random", "fire", "blue", "purple"];
+const PAL_LABELS: [PCWSTR; 5] = [w!("Karadelik: Gargantua"), w!("Karadelik: rastgele"), w!("Karadelik: ateş"), w!("Karadelik: mavi"), w!("Karadelik: mor")];
 const ID_SP0: u32 = 130;
 const SP_LABELS: [PCWSTR; 9] = [w!("Karışık"), w!("Kohaku"), w!("Sanke"), w!("Showa"), w!("Ogon"), w!("Japon A"), w!("Japon B"), w!("Japon C"), w!("Beta")];
 const ID_DEN0: u32 = 150;
@@ -78,6 +81,12 @@ pub fn show_menu(ctl: HWND, cfg: &mut Config) -> Action {
             let _ = AppendMenuW(menu, flag(cfg.oled == i as u32), (ID_OLED0 + i as u32) as usize, *label);
         }
         if let Ok(sub) = CreatePopupMenu() {
+            for (i, label) in PAL_LABELS.iter().enumerate() {
+                let _ = AppendMenuW(sub, flag(cfg.blackhole.palette == PAL_NAMES[i]), (ID_PAL0 + i as u32) as usize, *label);
+            }
+            let _ = AppendMenuW(menu, MF_POPUP | MF_STRING, sub.0 as usize, w!("Karadelik rengi"));
+        }
+        if let Ok(sub) = CreatePopupMenu() {
             for (i, label) in SP_LABELS.iter().enumerate() {
                 let _ = AppendMenuW(sub, flag(cfg.fish_species == i as u32), (ID_SP0 + i as u32) as usize, *label);
             }
@@ -112,6 +121,10 @@ pub fn show_menu(ctl: HWND, cfg: &mut Config) -> Action {
         }
         c if (ID_DEN0..ID_DEN0 + 4).contains(&c) => {
             cfg.fish_density = DENS[(c - ID_DEN0) as usize];
+            Action::Changed
+        }
+        c if (ID_PAL0..ID_PAL0 + 5).contains(&c) => {
+            cfg.blackhole.palette = PAL_NAMES[(c - ID_PAL0) as usize].to_string();
             Action::Changed
         }
         ID_AUTO => {

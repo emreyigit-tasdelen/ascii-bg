@@ -104,3 +104,7 @@ Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yen
 ## D25 İmza her monitörde, belirgin
 - Karar: imza tüm monitörlerin sağ alt köşesinde, görev çubuğu saatiyle benzer boyda (hücre 6x10 px, ~12 px saat yazısı); opaklık %90. D24'teki %50 ve tek monitör kısıtı geçersiz.
 - D25 ek: İmza konumu çalışma alanından (rcWork) türetilir; ölçek ve görev çubuğu payı her karede monitörden okunur (`monitors::live_metrics`). Önceden ölçek pencere yaratılırken saklanıyordu; %175'e geçince eski ölçekle hesaplanan imza görev çubuğunun altında kalıyordu.
+
+## D26 Karadelik: 20 sn'lik uçuş (kullanıcı referans videosu)
+- Karar: karadelik referans videodaki gibi 20 sn döngüde uçar: kamera yüksekliği incl(t) (0-6 sn kenardan, 6-13 sn kutba yükselir, sonra sıyırır), yuvarlanma 0.11·sin(0.45t), disk ilk 10 sn'de büyür, jet şiddeti 18%→72%→115%, 16.4-20 sn merkezden dışa kıvılcım serpilmesi. Gölge çapı = genişliğin 1/5. Varsayılan palet "gargantua" (kırmızı→altın→sıcak beyaz, Doppler mavi/kızıl). Disk iç kenarı gölgeye değer. Madde akıntısı/şok halkası olayları shader'dan çıkarıldı.
+- Not: kullanıcı, proje CLAUDE.md'sindeki "referans işe bakma" kuralını bu videolar için açıkça kaldırdı; bundan sonra verdiği videolar kare kare izlenip aynısı yapılır.

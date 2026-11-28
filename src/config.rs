@@ -25,7 +25,7 @@ impl BlackholeCfg {
 
 impl Default for BlackholeCfg {
     fn default() -> Self {
-        Self { placement: "primary".into(), others: "stars".into(), palette: "random".into(), jet: "random".into() }
+        Self { placement: "primary".into(), others: "stars".into(), palette: "gargantua".into(), jet: "random".into() }
     }
 }
 
