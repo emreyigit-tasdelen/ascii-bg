@@ -151,3 +151,5 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T7.3 OLED/AMOLED dereceleri (config oled=0..3, tepsi menüsü): 0 kapalı, 1 hafif, 2 orta, 3 tam siyah
   Dosyalar: shaders/ascii.wgsl, src/config.rs, src/win/tray.rs, src/render/ | Bağımlılık: T7.1 | Model: Sonnet
   Kabul: derece arttıkça ekran koyulaşır (ölçüm ort. maks-kanal 12,4 → 7,6 → 3,3; kapalı 20,5). Varsayılan 0.
+- [x] T7.4 Karadelik ışın izleme (Schwarzschild), balık türü/yoğunluk/x1.3, yosun x1.5 ve yeme, imza her monitörde (D24-D25), kum sabit yükseklik
+  Dosyalar: shaders/blackhole.wgsl, shaders/aquarium.wgsl, src/sim/, src/win/ | Kabul: build+clippy+test temiz; bench karadelik ort 20.5 ms. Görsel kontrol kullanıcıda.

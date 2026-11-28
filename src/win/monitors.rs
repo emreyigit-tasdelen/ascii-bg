@@ -2,13 +2,31 @@
 //! konum (x, sonra y) ve MONITORINFOF_PRIMARY bayrağı kullanılır.
 
 use windows::core::BOOL;
-use windows::Win32::Foundation::{LPARAM, RECT};
+use windows::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Gdi::{
-    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
+    EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, HDC, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONEAREST,
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 
 const MONITORINFOF_PRIMARY: u32 = 1;
+
+/// Pencerenin monitörünün ANLIK ölçeği ve çalışma alanı dışında kalan sağ/alt pay (px; görev çubuğu).
+/// Ölçek veya görev çubuğu çalışma sırasında değişse de doğru kalır.
+pub fn live_metrics(hwnd: HWND) -> (f32, (u32, u32)) {
+    // SAFETY: hwnd bu süreçte yaratıldı; MONITORINFO boyutu doğru kurulur.
+    unsafe {
+        let hmon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        let (mut dx, mut dy) = (96u32, 96u32);
+        let _ = GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, &mut dx, &mut dy);
+        let inset = if GetMonitorInfoW(hmon, &mut mi).as_bool() {
+            ((mi.rcMonitor.right - mi.rcWork.right).max(0) as u32, (mi.rcMonitor.bottom - mi.rcWork.bottom).max(0) as u32)
+        } else {
+            (0, 0)
+        };
+        (dx.max(48) as f32 / 96.0, inset)
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct MonitorInfo {

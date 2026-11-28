@@ -64,8 +64,8 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let c2 = fbm(cq * 1.3 - vec2<f32>(s.a.z * 0.07, -s.a.z * 0.09) + 9.0);
     let caus = pow(1.0 - abs(c1 - c2) * 3.2, 6.0);
     b = b + clamp(caus, 0.0, 1.0) * 0.10 * (1.0 - 0.6 * vy);
-    // Kum zemin: alt %6, ince noktalı doku.
-    let sand_top = s.a.y * 0.94;
+    // Kum zemin: her monitörde alttan sabit 13 hücre (görev çubuğu ~5 hücreyi örter), ince noktalı doku.
+    let sand_top = s.a.y - 13.0;
     if (pos.y > sand_top) {
         let k = (pos.y - sand_top) / (s.a.y - sand_top);
         let grain = hash21(floor(pos.xy * 1.0) + 3.0);
@@ -94,12 +94,12 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     for (var c = 0u; c < na; c = c + 1u) {
         let ab = 216u + c * 5u;
         let top = fb.v[ab + 4u].zw;
-        if (length(wp - top) > 320.0) { continue; }
+        if (length(wp - top) > 480.0) { continue; }
         for (var j = 0u; j < 9u; j = j + 1u) {
             let pa = spine(ab, j);
             let pb = spine(ab, j + 1u);
             let si = seg_info(wp, pa, pb);
-            let wd = mix(7.0, 2.0, (f32(j) + si.y) / 9.0);
+            let wd = mix(10.5, 3.0, (f32(j) + si.y) / 9.0);
             if (si.x < wd) {
                 let u = si.z / wd;
                 b = 0.22 + 0.35 * sqrt(max(1.0 - u * u, 0.0)) * (0.7 + 0.3 * f32(j) / 9.0);

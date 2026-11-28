@@ -119,6 +119,8 @@ pub struct WinDesc {
     pub w: u32,
     pub h: u32,
     pub scale: f32,
+    /// Çalışma alanı dışı sağ/alt pay (px): görev çubuğu.
+    pub inset: (u32, u32),
     /// İmza bu pencerenin sağ altına çizilsin mi?
     pub sig: bool,
     /// Karadelik bu pencerede mi (diğerlerinde yıldız)?
@@ -224,7 +226,11 @@ impl Renderer {
             if d.sig {
                 let g = w.grid;
                 let n = SIGNATURE.len() as i32;
-                w.ascii.set_text(0, g.0 as i32 - n - 1, g.1 as i32 - 2, 0.35, SIGNATURE.as_bytes());
+                // Çalışma alanının sağ altı (görev çubuğunun üstü): pay gerçek px'ten hücreye çevrilir.
+                let (cw, ch) = cell_px(self.cell_base.0, self.cell_base.1, d.scale);
+                let rows = d.inset.1.div_ceil(ch.max(1)) as i32;
+                let cols = d.inset.0.div_ceil(cw.max(1)) as i32;
+                w.ascii.set_text(0, g.0 as i32 - n - 2 - cols, g.1 as i32 - 2 - rows, 0.9, SIGNATURE.as_bytes());
             } else {
                 w.ascii.set_text(0, 0, 0, 0.0, b"");
             }

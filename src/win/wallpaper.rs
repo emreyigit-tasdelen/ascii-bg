@@ -32,7 +32,6 @@ pub(super) struct Win {
     /// Mantıksal dünya dikdörtgeni (sahte modda ölçeklenmemiş).
     pub(super) rect: Rect,
     pub(super) hwnd: isize,
-    pub(super) scale: f32,
     /// Gerçek piksel boyutu (sahte modda ölçeklenmiş pencere).
     pub(super) px: (u32, u32),
 }
@@ -187,7 +186,7 @@ pub fn rebuild() -> Result<(), String> {
         }
         for &ni in &plan.create {
             let (h, px) = create_window(target.as_ref(), &mons[ni], COLORS[ni % COLORS.len()], fake_layout_v)?;
-            next[ni] = Some(Win { rect: new[ni], hwnd: h.0 as isize, scale: mons[ni].scale, px });
+            next[ni] = Some(Win { rect: new[ni], hwnd: h.0 as isize, px });
         }
     }
     st.wins = next.into_iter().flatten().collect();

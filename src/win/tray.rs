@@ -13,10 +13,14 @@ const UID: u32 = 1;
 
 const ID_SCENE0: u32 = 100;
 const ID_HUD: u32 = 110;
-const ID_SIG: u32 = 111;
 const ID_OLED0: u32 = 120;
 const OLED_LABELS: [PCWSTR; 4] = [w!("OLED: kapalı"), w!("OLED: hafif"), w!("OLED: orta"), w!("OLED: tam siyah")];
 const ID_AUTO: u32 = 112;
+const ID_SP0: u32 = 130;
+const SP_LABELS: [PCWSTR; 9] = [w!("Karışık"), w!("Kohaku"), w!("Sanke"), w!("Showa"), w!("Ogon"), w!("Japon A"), w!("Japon B"), w!("Japon C"), w!("Beta")];
+const ID_DEN0: u32 = 150;
+const DEN_LABELS: [PCWSTR; 4] = [w!("Balık: az"), w!("Balık: normal"), w!("Balık: çok"), w!("Balık: sürü")];
+const DENS: [f32; 4] = [0.5, 1.0, 1.5, 2.0];
 const ID_QUIT: u32 = 199;
 
 pub const SCENES: [&str; 4] = ["aquarium", "blackhole", "stars", "lanterns"];
@@ -70,9 +74,17 @@ pub fn show_menu(ctl: HWND, cfg: &mut Config) -> Action {
         }
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, flag(cfg.hud), ID_HUD as usize, w!("HUD"));
-        let _ = AppendMenuW(menu, flag(cfg.signature), ID_SIG as usize, w!("İmza"));
         for (i, label) in OLED_LABELS.iter().enumerate() {
             let _ = AppendMenuW(menu, flag(cfg.oled == i as u32), (ID_OLED0 + i as u32) as usize, *label);
+        }
+        if let Ok(sub) = CreatePopupMenu() {
+            for (i, label) in SP_LABELS.iter().enumerate() {
+                let _ = AppendMenuW(sub, flag(cfg.fish_species == i as u32), (ID_SP0 + i as u32) as usize, *label);
+            }
+            let _ = AppendMenuW(menu, MF_POPUP | MF_STRING, sub.0 as usize, w!("Balık türü"));
+        }
+        for (i, label) in DEN_LABELS.iter().enumerate() {
+            let _ = AppendMenuW(menu, flag((cfg.fish_density - DENS[i]).abs() < 0.01), (ID_DEN0 + i as u32) as usize, *label);
         }
         let _ = AppendMenuW(menu, flag(autostart::is_enabled()), ID_AUTO as usize, w!("Windows ile başlat"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
@@ -90,12 +102,16 @@ pub fn show_menu(ctl: HWND, cfg: &mut Config) -> Action {
             cfg.hud = !cfg.hud;
             Action::Changed
         }
-        ID_SIG => {
-            cfg.signature = !cfg.signature;
-            Action::Changed
-        }
         c if (ID_OLED0..ID_OLED0 + 4).contains(&c) => {
             cfg.oled = c - ID_OLED0;
+            Action::Changed
+        }
+        c if (ID_SP0..ID_SP0 + 9).contains(&c) => {
+            cfg.fish_species = c - ID_SP0;
+            Action::Changed
+        }
+        c if (ID_DEN0..ID_DEN0 + 4).contains(&c) => {
+            cfg.fish_density = DENS[(c - ID_DEN0) as usize];
             Action::Changed
         }
         ID_AUTO => {

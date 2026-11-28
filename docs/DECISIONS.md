@@ -96,3 +96,11 @@ Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yen
 ## D23 Glif seçimi: parlaklık rampası + Sobel kenar glifi
 - Gerekçe: Sahne dokusu hücre başına 1 texel; kenarlar komşu yoğunluklardan (Sobel, eşik 1.0) bulunur, kenara dik `- | / \` seçilir. Maliyet: hücre başına 8 okuma, bench 600 ort 17,1 ms (bütçe içinde).
 - Reddedilen: 8x8 şekil eşleştirme (alt-hücre çözünürlüklü sahne gerekir; bellek/süre maliyeti büyük). Gerekirse yeni ADR ile yeniden açılır.
+
+## D24 İmza kapatılamaz
+- Karar: imza her zaman görünür; `signature` config anahtarı ve tepsi öğesi kaldırıldı (D-imza kararını değiştirir). Eski config'teki `signature` satırı yok sayılır.
+- Konum: görev çubuğunun üstünde kalsın diye alttan ~64 px (ölçekli) yukarıda; opaklık %50.
+
+## D25 İmza her monitörde, belirgin
+- Karar: imza tüm monitörlerin sağ alt köşesinde, görev çubuğu saatiyle benzer boyda (hücre 6x10 px, ~12 px saat yazısı); opaklık %90. D24'teki %50 ve tek monitör kısıtı geçersiz.
+- D25 ek: İmza konumu çalışma alanından (rcWork) türetilir; ölçek ve görev çubuğu payı her karede monitörden okunur (`monitors::live_metrics`). Önceden ölçek pencere yaratılırken saklanıyordu; %175'e geçince eski ölçekle hesaplanan imza görev çubuğunun altında kalıyordu.

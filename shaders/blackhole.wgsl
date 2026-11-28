@@ -16,18 +16,21 @@ fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
     return vec4<f32>(p * 2.0 - 1.0, 0.0, 1.0);
 }
 
-// Disk gazı: r (R_s biriminde), phi (dönmüş açı) -> ham parlaklık 0..1+
-fn disk_gas(r: f32, phi: f32, t: f32) -> f32 {
-    let r_in = s.c.x;
-    let r_out = s.c.y;
-    let omega = s.b.y * 0.9 * pow(r / r_in, -1.5); // ω ∝ r^-1.5 (içte hızlı)
-    let ph = phi - omega * t;
-    let u = vec2<f32>(ph * 2.2 + s.b.w, r * 1.6);
-    let n = fbm(u * vec2<f32>(1.0, 1.0)) * 0.65 + fbm(u * 2.7 + 5.0) * 0.35;
-    let temp = pow(r_in / r, 0.75); // içte sıcak
-    let edge = smoothstep(r_in, r_in * 1.12, r) * (1.0 - smoothstep(r_out * 0.75, r_out, r));
-    return (0.25 + 0.95 * n) * temp * 1.25 * edge;
+// Disk gazı (r: M biriminde, ISCO=6). phid: diskte açı. -> ham parlaklık
+fn disk_emit(r: f32, phid: f32, t: f32) -> f32 {
+    let rin = 6.0;
+    let rout = rout_m();
+    let omega = s.b.y * 0.55 * pow(rin / r, 1.5); // Kepler: içte hızlı
+    let ph = phid - omega * t;
+    let u = vec2<f32>(ph * 2.2 + s.b.w, r * 0.55);
+    let n = fbm(u) * 0.65 + fbm(u * 2.7 + 5.0) * 0.35;
+    let temp = pow(rin / r, 0.75);
+    let edge = smoothstep(rin, rin * 1.08, r) * (1.0 - smoothstep(rout * 0.7, rout, r));
+    return (0.45 + 0.8 * n) * temp * 1.35 * edge;
 }
+
+fn rout_m() -> f32 { return 2.2 * s.c.y; }
+fn rout_p() -> f32 { return rout_m() / 5.196; }
 
 fn pal(i: u32, k: u32) -> vec3<f32> {
     // STYLE §7: 3 palet x 5 basamak.
@@ -58,12 +61,6 @@ fn palette(b: f32) -> vec3<f32> {
     col = mix(col, pal(i, 2u), smoothstep(0.25, 0.5, b));
     col = mix(col, pal(i, 3u), smoothstep(0.5, 0.75, b));
     return mix(col, pal(i, 4u), smoothstep(0.75, 1.0, b));
-}
-
-// Doppler: yaklaşan taraf parlak, uzaklaşan sönük. cphi = disk düzleminde cos(açı).
-fn doppler(r: f32, cphi: f32) -> f32 {
-    let beta = clamp(0.55 * pow(s.c.x / r, 0.5), 0.0, 0.8);
-    return 1.0 + 0.6 * beta * s.b.y * cphi * 1.6;
 }
 
 // Jet: disk eksenine (ekranda dikey) dar koni, yukarı akan düğümler.
@@ -108,12 +105,12 @@ fn shock(rho: f32, age: f32) -> f32 {
 // Yörüngede dolaşan kıvılcımlar (hash ile, 32 nokta).
 fn sparks(p: vec2<f32>, t: f32) -> f32 {
     var acc = 0.0;
-    let cell = s.e.zw / (s.b.x * min(s.e.x, s.e.y)); // hücre boyu R_s biriminde
+    let cell = s.e.zw / (s.b.x * s.e.x); // hücre boyu R_s biriminde
     for (var i = 0u; i < 32u; i = i + 1u) {
         let h1 = hash21(vec2<f32>(f32(i), 1.7 + s.a.w));
         let h2 = hash21(vec2<f32>(f32(i), 9.1 + s.a.w));
-        let r = mix(s.c.x * 0.95, s.c.y * 0.9, h1);
-        let ph = h2 * TAU + s.b.y * 1.1 * pow(r / s.c.x, -1.5) * t;
+        let r = mix(1.25, rout_p() * 0.85, h1);
+        let ph = h2 * TAU + s.b.y * 1.1 * pow(r / 1.2, -1.5) * t;
         let q = vec2<f32>(r * cos(ph), r * sin(ph) * s.b.z);
         let d = (p - q) / cell;
         if (dot(d, d) < 0.45) { acc = max(acc, 0.85); }
@@ -129,14 +126,68 @@ fn star_at(q: vec2<f32>) -> f32 {
     return 0.0;
 }
 
+// Schwarzschild ışın izi (M=1, gölge yarıçapı b_c=5.196): Binet u''=-u+3u^2, RK2.
+// p: ekran (gölge kenarı |p|=1). Dönüş: x=parlaklık, y=kalan geçirgenlik, zw=kaçış yönü açıları.
+fn trace(p: vec2<f32>, t: f32) -> vec4<f32> {
+    let D = 60.0;
+    let rho = max(length(p), 1e-4);
+    let bimp = min(rho * 5.196, 0.9 * D);
+    let yn = p.y / rho;
+    let cth = clamp(s.b.z, 0.02, 0.98);
+    let sth = sqrt(1.0 - cth * cth);
+    let o = vec3<f32>(sth, 0.0, cth);
+    let n = vec3<f32>(-yn * cth, p.x / rho, yn * sth);
+    var u = 1.0 / D;
+    var v = sqrt(max(1.0 / (bimp * bimp) - u * u * (1.0 - 2.0 * u), 0.0));
+    var phi = 0.0;
+    var fprev = cth;
+    var acc = 0.0;
+    var trans = 1.0;
+    let h = 0.04;
+    for (var i = 0; i < 260; i = i + 1) {
+        let a1 = -u + 3.0 * u * u;
+        let um = u + 0.5 * h * v;
+        let vm = v + 0.5 * h * a1;
+        let am = -um + 3.0 * um * um;
+        let un = u + h * vm;
+        let vn = v + h * am;
+        let phin = phi + h;
+        let f = cos(phin) * cth + sin(phin) * sth * yn;
+        if (f * fprev < 0.0) {
+            let w = fprev / (fprev - f);
+            let r = 1.0 / mix(u, un, w);
+            if (r > 6.0 && r < rout_m()) {
+                let pc = mix(phi, phin, w);
+                let pos = r * (cos(pc) * o + sin(pc) * n);
+                let phid = atan2(pos.y, pos.x);
+                let beta = min(sqrt(1.0 / (r - 2.0)), 0.7);
+                let gam = 1.0 / sqrt(1.0 - beta * beta);
+                let bo = -s.b.y * beta * sin(phid) * sth; // β·o (yaklaşan > 0)
+                let g = sqrt(1.0 - 2.0 / r) / (gam * (1.0 - bo));
+                let fac = clamp(pow(g, 1.4), 0.4, 1.8); // film: ~1.5 / 0.4
+                let e = disk_emit(r, phid, t);
+                acc = acc + trans * e * fac * 0.95;
+                trans = trans * (1.0 - clamp(e, 0.0, 0.75));
+            }
+        }
+        fprev = f;
+        u = un;
+        v = vn;
+        phi = phin;
+        if (u > 0.5) { return vec4<f32>(acc, 0.0, 0.0, 0.0); }
+        if (v < 0.0 && u < 0.02) { break; }
+    }
+    let d = cos(phi) * o + sin(phi) * n;
+    return vec4<f32>(acc, trans, atan2(d.y, d.x), asin(clamp(d.z, -1.0, 1.0)));
+}
+
 @fragment
 fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let res = s.e.xy;
-    let R = s.b.x * min(res.x, res.y);
+    let R = s.b.x * res.x; // gölge yarıçapı (px): genişliğin ~1/6'sı
     let cellpos = pos.xy * s.e.zw;
-    let p = vec2<f32>(cellpos.x - res.x * 0.5, res.y * 0.5 - cellpos.y) / R; // y yukarı, R_s birimi
+    let p = vec2<f32>(cellpos.x - res.x * 0.5, res.y * 0.5 - cellpos.y) / R; // y yukarı, gölge=1
     let t = s.a.z;
-    let k = s.b.z;
     let rho = length(p);
     var b = 0.0;
     // Ana olmayan monitör: seyrek sönük yıldız alanı (others=stars) ya da boşluk.
@@ -147,30 +198,11 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         }
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
-    // Arka plan yıldızları, lensle dışa bükülür; gölge içinde yok.
-    if (rho > 1.0) {
-        b = star_at(p * (1.0 + 1.0 / (rho * rho)) + vec2<f32>(0.0, 0.0)) * 0.9;
-    }
-    // Arka yarı halka: diskin gölgenin ARKASINDAN bükülüp üstte görünen görüntüsü.
-    if (p.y > 0.0 && rho > 1.02) {
-        let band = (rho - 1.02) / (s.c.y * 0.20);
-        if (band < 1.0) {
-            let r_eq = mix(s.c.x, s.c.y * 0.8, band);
-            let ph = atan2(p.y, p.x) + 3.14159;
-            let g = disk_gas(r_eq, ph, t) * (1.0 - band * band) * 1.1 * doppler(r_eq, cos(ph));
-            b = max(b, g);
-        }
-    }
-    // Foton halkası: gölge kenarında ince parlak halka.
-    b = max(b, 1.25 * exp(-pow((rho - 1.0) / 0.05, 2.0)));
-    // Gölge içi karanlık.
-    if (rho < 1.0) { b = 0.0; }
-    // Ön disk (y<0): gölgenin önünden geçer.
-    let dp = vec2<f32>(p.x, p.y / k);
-    let r = length(dp);
-    if (p.y < 0.0 && r > s.c.x && r < s.c.y) {
-        b = max(b, disk_gas(r, atan2(dp.y, dp.x), t) * doppler(r, dp.x / r));
-    }
+    let tr = trace(p, t);
+    b = tr.x;
+    if (tr.y > 0.0) { b = b + tr.y * star_at(vec2<f32>(tr.z, tr.w) * 30.0) * 0.9; }
+    // Foton halkası vurgusu (ASCII'de okunur olsun).
+    b = max(b, 0.45 * exp(-pow((rho - 1.0) / 0.035, 2.0)));
     b = max(b, jet(p, t));
     b = max(b, sparks(p, t) * select(0.0, 1.0, rho > 1.0));
     b = max(b, stream(p, s.d.z));

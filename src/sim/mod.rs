@@ -28,7 +28,7 @@ pub trait Scene {
         [-1.0, -1.0]
     }
     /// Çalışma zamanı seçenekleri (config'ten).
-    fn set_options(&mut self, _algae_eating: bool) {}
+    fn set_options(&mut self, _o: &SceneOpts) {}
     /// GPU paketi (balık verisi); yazılan öğe sayısını döner.
     fn pack(&self, _out: &mut [f32]) -> u32 {
         0
@@ -81,6 +81,14 @@ impl Stepper {
     }
 }
 
+/// Çalışma zamanı sahne seçenekleri (config'ten).
+pub struct SceneOpts {
+    pub algae_eating: bool,
+    /// 0 karışık, 1..=8 tek tür.
+    pub fish_species: u32,
+    pub fish_density: f32,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,3 +108,4 @@ mod tests {
         assert_eq!(s.advance(0.0), 0);
     }
 }
+

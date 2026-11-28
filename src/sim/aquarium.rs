@@ -18,6 +18,8 @@ pub struct AquariumScene {
     fishes: Option<Fishes>,
     algae: Option<Algae>,
     eating: bool,
+    species: Option<u8>,
+    density: f32,
     t: f32,
     /// Kuyruk vuruş fazı (rad), balık başına; hıza bağlı frekansla birikir.
     phase: [f32; MAX_FISH],
@@ -25,22 +27,31 @@ pub struct AquariumScene {
 
 impl AquariumScene {
     pub fn new(seed: u64) -> Self {
-        Self { seed, fishes: None, algae: None, eating: true, t: 0.0, phase: [0.0; MAX_FISH] }
+        Self { seed, fishes: None, algae: None, species: None, density: 1.0, eating: true, t: 0.0, phase: [0.0; MAX_FISH] }
     }
 }
 
 impl Scene for AquariumScene {
-    fn set_options(&mut self, algae_eating: bool) {
-        self.eating = algae_eating;
+    fn set_options(&mut self, o: &super::SceneOpts) {
+        self.eating = o.algae_eating;
+        let sp = o.fish_species.checked_sub(1).map(|s| s as u8);
+        let den = o.fish_density.clamp(0.2, 2.0);
+        if sp != self.species || (den - self.density).abs() > 1e-3 {
+            self.species = sp;
+            self.density = den;
+            self.fishes = None; // yeniden doğur (yosun korunur)
+        }
     }
 
     fn step(&mut self, dt: f32, world: &World) {
         if self.fishes.is_none() {
             let Some(b) = world.bounds() else { return };
-            let n = (6 + world.rects.len() * 4).min(MAX_FISH);
+            let n = (((6 + world.rects.len() * 4) as f32 * self.density).round() as usize).clamp(1, MAX_FISH);
             let area = (b.0 as f32 + 100.0, b.1 as f32 + 100.0, (b.0 + b.2) as f32 - 100.0, (b.1 + b.3) as f32 - 100.0);
-            self.fishes = Some(Fishes::spawn(self.seed, n, area));
-            self.algae = Some(Algae::spawn(self.seed, world));
+            self.fishes = Some(Fishes::spawn_sp(self.seed, n, area, self.species));
+            if self.algae.is_none() {
+                self.algae = Some(Algae::spawn(self.seed, world));
+            }
         }
         self.t += dt;
         if let Some(a) = self.algae.as_mut() {
@@ -103,7 +114,7 @@ mod tests {
         let n = s.pack(&mut buf);
         assert_eq!(n & 255, 10);
         assert!(n >> 8 > 0, "yosun paketlendi");
-        assert!(buf[29] >= 160.0 && buf[29] <= 420.0, "uzunluk meta'da");
+        assert!(buf[29] >= 208.0 && buf[29] <= 546.0, "uzunluk meta'da");
         assert!(buf[0] >= 0.0 && buf[0] <= 1920.0);
     }
 }

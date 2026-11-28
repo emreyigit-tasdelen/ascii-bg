@@ -23,7 +23,7 @@ pub struct Genome {
 impl Genome {
     pub fn from_seed(seed: u64, cfg: &BlackholeCfg) -> Self {
         let mut r = Rng::new(seed ^ 0xB1AC_480E);
-        let shadow = 0.10 + 0.10 * r.next_f32();
+        let shadow = 0.155 + 0.02 * r.next_f32(); // gölge yarıçapı / monitör genişliği (çap ~1/3)
         let dir = if r.next_f32() < 0.5 { -1.0 } else { 1.0 };
         let tilt = (70.0 + 15.0 * r.next_f32()).to_radians();
         let r_in = 1.5 + 0.7 * r.next_f32();
@@ -124,7 +124,7 @@ mod tests {
         assert_eq!(Genome::from_seed(7, &cfg), Genome::from_seed(7, &cfg));
         for s in 0..200u64 {
             let g = Genome::from_seed(s, &cfg);
-            assert!((0.10..=0.20).contains(&g.shadow));
+            assert!((0.155..=0.175).contains(&g.shadow));
             assert!((0.08..=0.35).contains(&g.flat));
             assert!((1.5..=2.2).contains(&g.r_in) && (4.0..=7.0).contains(&g.r_out));
             assert!(g.palette < 3);

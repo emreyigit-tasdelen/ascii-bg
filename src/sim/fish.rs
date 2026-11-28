@@ -34,7 +34,13 @@ fn range(r: &mut Rng, lo: f32, hi: f32) -> f32 {
 impl FishGenome {
     /// Aralıklar: docs/scenes/aquarium.md. Yalnız verilen akıştan türer.
     pub fn random(r: &mut Rng) -> Self {
+        Self::random_sp(r, None)
+    }
+
+    /// `forced`: tek tür (0-7); akış tüketimi karışıkla aynı kalır.
+    pub fn random_sp(r: &mut Rng, forced: Option<u8>) -> Self {
         let species = (r.next_u64() % 8) as u8; // 0-3 koi, 4-6 japon, 7 beta
+        let species = forced.map_or(species, |s| s.min(7));
         let base = [0.35, 0.8, 1.0, 0.9, 0.55, 0.25];
         let mut profile = base;
         for p in profile.iter_mut() {
@@ -50,7 +56,7 @@ impl FishGenome {
         };
         Self {
             species,
-            length: range(r, 160.0, 420.0),
+            length: range(r, 208.0, 546.0), // x1.3
             profile,
             segments: 10 + (r.next_u64() % 5) as usize,
             tail_len: range(r, 0.25, 0.6),
@@ -81,6 +87,11 @@ pub struct Fishes {
 impl Fishes {
     /// `n` balık; her biri kendi alt akışından, `area` içinde rastgele yerleşir.
     pub fn spawn(seed: u64, n: usize, area: (f32, f32, f32, f32)) -> Self {
+        Self::spawn_sp(seed, n, area, None)
+    }
+
+    /// `forced`: hepsi aynı tür (None = karışık).
+    pub fn spawn_sp(seed: u64, n: usize, area: (f32, f32, f32, f32), forced: Option<u8>) -> Self {
         let root = Rng::new(seed);
         let mut f = Self {
             genomes: Vec::with_capacity(n),
@@ -94,7 +105,7 @@ impl Fishes {
         };
         for i in 0..n {
             let mut r = root.split(i as u64 + 1);
-            let g = FishGenome::random(&mut r);
+            let g = FishGenome::random_sp(&mut r, forced);
             let hx = range(&mut r, area.0, area.2);
             let hy = range(&mut r, area.1, area.3);
             let h = range(&mut r, 0.0, std::f32::consts::TAU);
@@ -146,7 +157,7 @@ mod tests {
         let mut r = Rng::new(9);
         for _ in 0..200 {
             let g = FishGenome::random(&mut r);
-            assert!((160.0..=420.0).contains(&g.length));
+            assert!((208.0..=546.0).contains(&g.length));
             assert!((10..=14).contains(&g.segments));
             assert!((0.8..=2.2).contains(&g.beat_hz));
             assert!((2..=4).contains(&g.pattern_colors));

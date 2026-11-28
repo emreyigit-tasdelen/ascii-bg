@@ -93,7 +93,7 @@ pub(super) fn render_frame() {
             sim.name = st.cfg.scene.clone();
             sim.scene = crate::sim::make_scene(&sim.name, st.seed);
         }
-        sim.scene.set_options(st.cfg.algae_eating);
+        sim.scene.set_options(&crate::sim::SceneOpts { algae_eating: st.cfg.algae_eating, fish_species: st.cfg.fish_species, fish_density: st.cfg.fish_density });
         let now = Instant::now();
         let n = sim.stepper.advance((now - sim.last).as_secs_f32());
         sim.last = now;
@@ -111,17 +111,13 @@ pub(super) fn render_frame() {
         st.timer_on = false;
         return;
     }
-    // İmza: sağ-alttaki monitörde (en büyük sağ kenar, sonra en büyük alt kenar).
-    let sig_hwnd = st
-        .wins
-        .iter()
-        .max_by_key(|w| (w.rect.0 + w.rect.2, w.rect.1 + w.rect.3))
-        .map(|w| w.hwnd);
     let main_hwnd = main_window(st);
-    let sig_on = st.cfg.signature;
     let mut descs = std::mem::take(&mut st.descs);
     descs.clear();
-    descs.extend(st.wins.iter().zip(per.iter()).filter(|(_, p)| !**p).map(|(w, _)| WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale: w.scale, sig: sig_on && Some(w.hwnd) == sig_hwnd, main: Some(w.hwnd) == main_hwnd, origin: (w.rect.0, w.rect.1) }));
+    descs.extend(st.wins.iter().zip(per.iter()).filter(|(_, p)| !**p).map(|(w, _)| {
+        let (scale, inset) = crate::win::monitors::live_metrics(HWND(w.hwnd as *mut _)); // anlık DPI + görev çubuğu
+        WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale, inset, sig: true, main: Some(w.hwnd) == main_hwnd, origin: (w.rect.0, w.rect.1) }
+    }));
     let hud_name = tray::SCENES.iter().copied().find(|n| *n == st.cfg.scene).unwrap_or("");
     let hud_on = st.cfg.hud;
     let oled_on = st.cfg.oled;

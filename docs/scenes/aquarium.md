@@ -6,7 +6,7 @@ Görsel kurallar: `docs/STYLE.md`. Paletler: STYLE §7 (su, koi).
 | Alan | Aralık |
 |---|---|
 | tür | koi (kohaku, sanke, showa, ogon), japon (ryukin, oranda, comet), isteğe bağlı beta |
-| uzunluk (px, derinlik 0'da) | 160–420 |
+| uzunluk (px, derinlik 0'da) | 208–546 (x1.3) |
 | gövde kesit profili | 6 kontrol noktası, her biri taban ±25% |
 | omurga segment sayısı | 10–14 |
 | kuyruk uzunluğu / yelpaze | 0.25–0.6 gövde / 20–70° |

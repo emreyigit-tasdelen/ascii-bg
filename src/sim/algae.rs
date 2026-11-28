@@ -36,7 +36,7 @@ impl Algae {
             let rect = world.rects[c % world.rects.len()];
             let rx = rect.0 as f32 + 40.0 + r.next_f32() * (rect.2 as f32 - 80.0);
             let ry = (rect.1 + rect.3) as f32 - 1.0;
-            a.seg_len[c] = 16.0 + r.next_f32() * 18.0;
+            a.seg_len[c] = 1.5 * (16.0 + r.next_f32() * 18.0);
             a.phase[c] = r.next_f32() * 100.0;
             for j in 0..SEG {
                 let k = c * SEG + j;
@@ -107,7 +107,7 @@ impl Algae {
         for c in 0..self.n {
             if self.alive[c] < SEG {
                 self.regrow[c] += dt;
-                if self.regrow[c] > 8.0 {
+                if self.regrow[c] > 10.0 {
                     self.regrow[c] = 0.0;
                     self.alive[c] += 1;
                 }
@@ -122,7 +122,7 @@ impl Algae {
             let (hx, hy) = (fish.sx[i * MAX_SEG], fish.sy[i * MAX_SEG]);
             let mut best: Option<(usize, f32)> = None;
             for c in 0..self.n {
-                if self.alive[c] <= 3 {
+                if self.alive[c] <= 4 {
                     continue;
                 }
                 let k = c * SEG + self.alive[c] - 1;
@@ -137,8 +137,8 @@ impl Algae {
             };
             let k = c * SEG + self.alive[c] - 1;
             fish.target[i] = Some((self.x[k], self.y[k]));
-            if d2 < 45.0 * 45.0 {
-                self.alive[c] -= 1;
+            if d2 < 70.0 * 70.0 {
+                self.alive[c] -= 2;
                 self.regrow[c] = 0.0;
                 fish.hunger[i] = 0.0;
                 fish.target[i] = None;
@@ -212,9 +212,9 @@ mod eat_tests {
         f.sx[0] = a.x[k];
         f.sy[0] = a.y[k];
         a.eat(&mut f, 1.0 / 30.0);
-        assert_eq!(a.alive[0], SEG - 1, "ısırık segmenti azaltmalı");
+        assert_eq!(a.alive[0], SEG - 2, "ısırık segmenti azaltmalı");
         assert!(f.hunger[0] < 0.1);
-        for _ in 0..(9 * 30) {
+        for _ in 0..(21 * 30) {
             a.eat(&mut f, 1.0 / 30.0);
         }
         assert_eq!(a.alive[0], SEG, "yeniden büyümeli");

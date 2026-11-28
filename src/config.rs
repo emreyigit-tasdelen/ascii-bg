@@ -42,7 +42,6 @@ pub struct LanternsCfg {
 pub struct Config {
     pub scene: String,
     pub fps_cap: u32,
-    pub signature: bool,
     pub gpu: String,
     pub cell_w: u32,
     pub cell_h: u32,
@@ -53,6 +52,10 @@ pub struct Config {
     pub oled: u32,
     /// Akvaryum: balıklar yosun yer (maliyet kapısı: PERF.md).
     pub algae_eating: bool,
+    /// Akvaryum: 0 karışık, 1..=8 tek tür (kohaku, sanke, showa, ogon, japon A/B/C, beta).
+    pub fish_species: u32,
+    /// Akvaryum: balık sayısı çarpanı (0.2–2.0; üst sınır 24 balık).
+    pub fish_density: f32,
     pub blackhole: BlackholeCfg,
     pub lanterns: LanternsCfg,
 }
@@ -62,7 +65,6 @@ impl Config {
     pub const DEFAULT: Config = Config {
         scene: String::new(),
         fps_cap: 30,
-        signature: true,
         gpu: String::new(),
         cell_w: 6,
         cell_h: 10,
@@ -71,6 +73,8 @@ impl Config {
         hud: false,
         oled: 0,
         algae_eating: true,
+        fish_species: 0,
+        fish_density: 1.0,
         blackhole: BlackholeCfg::DEFAULT,
         lanterns: LanternsCfg { scenery: false, reflection: false },
     };
