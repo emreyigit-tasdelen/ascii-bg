@@ -42,6 +42,7 @@ Windows için gerçek zamanlı prosedürel ASCII canlı duvar kağıdı. Rust + 
 
 ## Git / güvenlik
 - Public repo. Onaysız push, repo açma, tag push YOK.
+- GitHub CI/Actions ASLA kullanma/ekleme (D29). Doğrulama yerelde; push/tag vb. yalnızca kullanıcı onayıyla, işin sonunda.
 - Commit mesajlarına `Co-Authored-By: Claude` veya "Generated with Claude Code" ekleme.
 - `*.local.md`, `.env*`, `*.exe`, loglar, yerel config commit edilmez.
 - Kısa yanıt ver; yazdığın kodu sohbete geri basma.

@@ -108,3 +108,13 @@ Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yen
 ## D26 Karadelik: 20 sn'lik uçuş (kullanıcı referans videosu)
 - Karar: karadelik referans videodaki gibi 20 sn döngüde uçar: kamera yüksekliği incl(t) (0-6 sn kenardan, 6-13 sn kutba yükselir, sonra sıyırır), yuvarlanma 0.11·sin(0.45t), disk ilk 10 sn'de büyür, jet şiddeti 18%→72%→115%, 16.4-20 sn merkezden dışa kıvılcım serpilmesi. Gölge çapı = genişliğin 1/5. Varsayılan palet "gargantua" (kırmızı→altın→sıcak beyaz, Doppler mavi/kızıl). Disk iç kenarı gölgeye değer. Madde akıntısı/şok halkası olayları shader'dan çıkarıldı.
 - Not: kullanıcı, proje CLAUDE.md'sindeki "referans işe bakma" kuralını bu videolar için açıkça kaldırdı; bundan sonra verdiği videolar kare kare izlenip aynısı yapılır.
+
+## D27 Karadelik: sabit kamera, tüm monitörlerde etki
+- Karar: D26'daki uçuş hareketi (kamera yüksekliği, yuvarlanma, disk büyümesi, jet nabzı, kıvılcım patlaması) kaldırıldı; şekil sabit. Mavi jet kaldırıldı. Gölge ana monitör merkezinde; disk/ışık bükülmesi diğer monitörlere dünya koordinatıyla taşar. Yıldızlar zamanla kayar ve titrer.
+
+## D28 Tek exe: C çalışma zamanı gömülü
+- Karar: `.cargo/config.toml` ile `crt-static`; exe VCRUNTIME140.dll gerektirmez. Shader ve yazı tipi zaten `include_*` ile gömülü; dağıtım tek `ascii-bg.exe`.
+
+## D29 GitHub CI/Actions kullanılmaz
+- Karar: GitHub Actions/CI HİÇBİR ZAMAN eklenmez ve kullanılmaz (`.github/workflows` yok). Derleme, lint, test ve ölçüm yerelde yapılır.
+- Push, tag, repo işlemleri ve geri alınamaz işler yalnızca kullanıcının açık onayıyla, görev sonunda yapılır.
