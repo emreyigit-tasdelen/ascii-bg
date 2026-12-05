@@ -50,6 +50,10 @@ fn main() {
             eprintln!("baska bir ornek zaten calisiyor");
             return;
         }
+        // Ilk calistirma (config yok): Windows ile baslat acilir (D30); kullanici tepsiden kapatabilir.
+        if config::config_path().is_some_and(|p| !p.exists()) {
+            let _ = win::autostart::enable();
+        }
         let mut cfg = match config::config_path().map(|p| config::load_or_create(&p)) {
             Some(Ok(c)) => c,
             Some(Err(e)) => {

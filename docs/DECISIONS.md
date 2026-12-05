@@ -118,3 +118,6 @@ Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yen
 ## D29 GitHub CI/Actions kullanılmaz
 - Karar: GitHub Actions/CI HİÇBİR ZAMAN eklenmez ve kullanılmaz (`.github/workflows` yok). Derleme, lint, test ve ölçüm yerelde yapılır.
 - Push, tag, repo işlemleri ve geri alınamaz işler yalnızca kullanıcının açık onayıyla, görev sonunda yapılır.
+
+## D30 İlk çalıştırmada Windows ile başlat açık
+- Karar: config dosyası yoksa (yeni bilgisayar, ilk açılış) HKCU Run kaydı otomatik eklenir. Sonra tepsiden "Windows ile başlat" ile kapatılırsa config var olduğundan yeniden açılmaz. Kayıt exe'nin o anki yolunu tutar.
