@@ -5,6 +5,7 @@ pub mod desktop;
 pub mod frame;
 pub mod layout;
 pub mod monitors;
+pub mod placement;
 pub mod power;
 pub mod tray;
 pub mod wallpaper;
@@ -23,7 +24,11 @@ pub fn enable_per_monitor_dpi_v2() -> Result<(), String> {
 
 /// Tek örnek: adlandırılmış mutex. `false` dönerse başka örnek zaten çalışıyor.
 /// Tutamaç süreç ömrü boyunca açık bırakılır (bilinçli sızıntı).
+/// `ASCIIBG_MULTI` (yalnız test): kilidi atlar, çalışan kopyanın yanında denemeye izin verir.
 pub fn single_instance() -> bool {
+    if std::env::var_os("ASCIIBG_MULTI").is_some() {
+        return true;
+    }
     use windows::core::w;
     use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
     use windows::Win32::System::Threading::CreateMutexW;

@@ -16,6 +16,7 @@ Her dosya tek sorumluluklu, ~300 satırın altında.
 | `src/win/mod.rs` | Win32 ortak yardımcılar (W API, UTF-16, hata) | — |
 | `src/win/desktop.rs` | Progman/WorkerW bulma, pencereyi gömme (eski + 24H2+ hiyerarşi), temizlik | win/mod |
 | `src/win/monitors.rs` | Monitör numaralandırma, DPI, yerleşim, `WM_DISPLAYCHANGE` | win/mod |
+| `src/win/placement.rs` | Monitör/Explorer değişiminde pencere uzlaştırma, konum doğrulama, yeniden deneme (D31) | win/desktop, win/monitors, win/window |
 | `src/win/power.rs` | Tam ekran/maksimize algısı, kilit ekranı, ekran kapalı, pil tasarrufu | win/mod |
 | `src/win/tray.rs` | Tray ikonu + menü (sahne seç, HUD, çıkış, otomatik başlangıç) | config |
 | `src/win/autostart.rs` | HKCU Run kaydı | win/mod |

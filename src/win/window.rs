@@ -4,8 +4,7 @@ use crate::win::desktop::Target;
 use crate::win::monitors::{self, MonitorInfo};
 use crate::world::World;
 use windows::core::w;
-use windows::Win32::Foundation::{HWND, POINT, RECT};
-use windows::Win32::Graphics::Gdi::ScreenToClient;
+use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -24,7 +23,6 @@ pub(super) fn fake_layout(fake: &[MonitorInfo]) -> (f32, i32, i32, i32, i32) {
 pub(super) unsafe fn create_window(
     target: Option<&Target>,
     m: &MonitorInfo,
-    color: u32,
     fake: Option<(f32, i32, i32, i32, i32)>,
 ) -> Result<(HWND, (u32, u32)), String> {
     let hinst = GetModuleHandleW(None).map_err(|e| e.to_string())?;
@@ -52,16 +50,13 @@ pub(super) unsafe fn create_window(
         (hwnd, ((r.right - r.left) as u32, (r.bottom - r.top) as u32))
     } else {
         let t = target.ok_or("hedef yok")?;
-        // Progman istemci koordinatına çevir (sanal masaüstü orijini ≠ 0 olabilir).
-        let mut pt = POINT { x: m.x, y: m.y };
-        let _ = ScreenToClient(t.parent, &mut pt);
         let hwnd = CreateWindowExW(
             WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
             w!("AsciiBgWallpaper"),
             w!("ascii-bg"),
-            WS_CHILD | WS_VISIBLE,
-            pt.x,
-            pt.y,
+            WS_CHILD, // yerine oturunca gösterilir (place)
+            0,
+            0,
             m.w,
             m.h,
             Some(t.parent),
@@ -70,12 +65,12 @@ pub(super) unsafe fn create_window(
             None,
         )
         .map_err(|e| e.to_string())?;
-        let after = t.insert_after.unwrap_or(HWND_BOTTOM);
-        SetWindowPos(hwnd, Some(after), pt.x, pt.y, m.w, m.h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
-            .map_err(|e| e.to_string())?;
+        if let Err(e) = crate::win::placement::place(hwnd, t, (m.x, m.y, m.w, m.h)) {
+            let _ = DestroyWindow(hwnd);
+            return Err(e);
+        }
         (hwnd, (m.w as u32, m.h as u32))
     };
-    SetWindowLongPtrW(hwnd, GWLP_USERDATA, color as isize);
     Ok((hwnd, px))
 }
 

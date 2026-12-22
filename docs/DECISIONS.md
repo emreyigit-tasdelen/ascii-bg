@@ -121,3 +121,11 @@ Biçim: Karar · Gerekçe · Reddedilen. Yeniden tartışılmaz; değişirse yen
 
 ## D30 İlk çalıştırmada Windows ile başlat açık
 - Karar: config dosyası yoksa (yeni bilgisayar, ilk açılış) HKCU Run kaydı otomatik eklenir. Sonra tepsiden "Windows ile başlat" ile kapatılırsa config var olduğundan yeniden açılmaz. Kayıt exe'nin o anki yolunu tutar.
+
+## D31 Monitör/pencere değişiminde yerleşim ve kurtarma
+- Kök neden: Progman'ın orijini sola monitör eklenince kayar ve WM_DISPLAYCHANGE'ten sonra oturur. Korunan pencereler hiç taşınmıyor, yeniler eski orijine göre konuyordu (ölçülen: -3840 ve -1920; beklenen -1920 ve 0).
+- Yerleşim (`win/placement.rs`): olay 400 ms beklenip uygulanır, 1,5 ve 4 sn sonra yeniden doğrulanır; çizim sürerken bekçi gerçek ekran konumunu yoklar (1 sn, sürekli başarısızsa 32 sn'ye seyrekleşir). Explorer yeniden başlaması (`TaskbarCreated`), uykudan dönüş, kilit açma ve duvar kağıdı/çalışma alanı değişimi aynı yoldan geçer. Masaüstü bulunamazsa çıkılmaz, 2 sn'de bir denenir.
+- İç içe mesaj kilitlenmesi: olay işleyicileri STATE kilidini beklemez (`try_lock`).
+- Duraklı (tam ekran/maksimize altındaki) pencerenin GPU kaynakları korunur; önceden silindiği için düz renk görünüyor ve karadelik merkezi kayıyordu. Bedel: duraklarken bellek boşalmaz. Sahne/efekt/ölçek değişiminde yüzey korunur, yalnız geçişler yenilenir.
+- GPU hatası/cihaz kaybı süreci öldürmez; renderer 1-30 sn artan aralıkla yeniden kurulur. Hiç çizemediyse 8 denemede çıkar.
+- Test: `ASCIIBG_MULTI=1` tek örnek kilidini atlar.

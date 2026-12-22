@@ -2,7 +2,7 @@
 //! Olaylar kontrol penceresine WM_REEVAL gönderir; duraklatılmışken zamanlayıcı yoklaması yoktur.
 
 use crate::win::layout::Rect;
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use windows::core::BOOL;
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::System::Power::{
@@ -11,9 +11,9 @@ use windows::Win32::System::Power::{
 use windows::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION};
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetClassNameW, GetForegroundWindow, GetWindowRect, IsIconic, IsWindowVisible, IsZoomed,
-    PostMessageW, DEVICE_NOTIFY_WINDOW_HANDLE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
-    EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MOVESIZEEND, WINEVENT_OUTOFCONTEXT, WM_APP,
+    GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
+    PostMessageW, DEVICE_NOTIFY_WINDOW_HANDLE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND,
+    EVENT_SYSTEM_MINIMIZEEND, WINEVENT_OUTOFCONTEXT, WM_APP,
 };
 
 /// Kontrol penceresine: duraklatma durumunu yeniden değerlendir.
@@ -21,6 +21,9 @@ pub const WM_REEVAL: u32 = WM_APP + 1;
 
 static CTL: AtomicIsize = AtomicIsize::new(0);
 static HOOK: AtomicIsize = AtomicIsize::new(0);
+/// Duraklatma sırasında öndeki sürecin konum olayları (kanca, süreç kimliği).
+static LOC_HOOK: AtomicIsize = AtomicIsize::new(0);
+static LOC_PID: AtomicU32 = AtomicU32::new(0);
 pub static SESSION_LOCKED: AtomicBool = AtomicBool::new(false);
 pub static DISPLAY_OFF: AtomicBool = AtomicBool::new(false);
 
@@ -82,6 +85,36 @@ unsafe extern "system" fn hook_proc(_h: HWINEVENTHOOK, _e: u32, _hw: HWND, _o: i
     }
 }
 
+unsafe extern "system" fn loc_proc(h: HWINEVENTHOOK, e: u32, hw: HWND, obj: i32, c: i32, t: u32, ms: u32) {
+    // Yalnız öndeki pencerenin kendisi (OBJID_WINDOW = 0); imleç ve alt öğeler elenir.
+    if obj == 0 && hw == GetForegroundWindow() {
+        hook_proc(h, e, hw, obj, c, t, ms);
+    }
+}
+
+/// Her şey duraklıyken öndeki pencerenin küçülmesini izler: "geri yükle" düğmesi ön plan olayı
+/// üretmez, izlenmezse duvar kağıdı donuk kalır. Çizim sürerken kapalıdır (gerek yok).
+pub fn watch_foreground(on: bool) {
+    // SAFETY: kanca bu iş parçacığında kurulur ve kaldırılır.
+    unsafe {
+        let mut pid = 0u32;
+        if on {
+            GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid));
+        }
+        if LOC_PID.swap(pid, Ordering::Relaxed) == pid {
+            return;
+        }
+        let old = LOC_HOOK.swap(0, Ordering::Relaxed);
+        if old != 0 {
+            let _ = UnhookWinEvent(HWINEVENTHOOK(old as *mut _));
+        }
+        if pid != 0 {
+            let h = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, None, Some(loc_proc), pid, 0, WINEVENT_OUTOFCONTEXT);
+            LOC_HOOK.store(h.0 as isize, Ordering::Relaxed);
+        }
+    }
+}
+
 /// Olay kaynaklarını kontrol penceresine bağlar.
 pub fn register(ctl: HWND) {
     CTL.store(ctl.0 as isize, Ordering::Relaxed);
@@ -93,13 +126,13 @@ pub fn register(ctl: HWND) {
             &windows::core::GUID::from_u128(0x6fe69556_704a_47a0_8f24_c28d936fda47), // GUID_CONSOLE_DISPLAY_STATE
             DEVICE_NOTIFY_WINDOW_HANDLE,
         );
-        let h = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MOVESIZEEND, None, Some(hook_proc), 0, 0, WINEVENT_OUTOFCONTEXT);
+        let h = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, None, Some(hook_proc), 0, 0, WINEVENT_OUTOFCONTEXT);
         HOOK.store(h.0 as isize, Ordering::Relaxed);
-        let _ = (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND);
     }
 }
 
 pub fn unregister() {
+    watch_foreground(false);
     let h = HOOK.swap(0, Ordering::Relaxed);
     if h != 0 {
         // SAFETY: kanca register'da yaratıldı.

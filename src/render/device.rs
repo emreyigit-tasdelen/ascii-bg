@@ -1,6 +1,7 @@
 //! wgpu instance/adapter/device seçimi. Varsayılan güç tercihi LowPower; ayrık GPU'yu
 //! kendiliğinden uyandırmayız (NvOptimusEnablement vb. dışa aktarılmaz).
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 pub struct Gpu {
@@ -8,6 +9,8 @@ pub struct Gpu {
     pub adapter: wgpu::Adapter,
     pub device: Arc<wgpu::Device>,
     pub queue: Arc<wgpu::Queue>,
+    /// Yakalanmamış GPU hatası ya da cihaz kaybı: renderer yeniden kurulmalı.
+    pub broken: Arc<AtomicBool>,
 }
 
 /// `gpu`: "auto" | "integrated" | "discrete".
@@ -48,7 +51,21 @@ pub fn create(
         ..Default::default()
     }))
     .map_err(|e| format!("GPU cihazi olusturulamadi: {e}"))?;
-    Ok(Gpu { instance, adapter, device: Arc::new(device), queue: Arc::new(queue) })
+    // Varsayılan işleyici panikler (sürümde süreç ölür); monitör/GPU geçişinde hata olağandır.
+    let broken = Arc::new(AtomicBool::new(false));
+    let (b1, b2) = (broken.clone(), broken.clone());
+    device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| {
+        if !b1.swap(true, Ordering::Relaxed) {
+            eprintln!("gpu hatasi: {e}");
+        }
+    }));
+    device.set_device_lost_callback(move |why, msg| {
+        if why != wgpu::DeviceLostReason::Destroyed {
+            eprintln!("gpu cihazi kayboldu: {msg}");
+        }
+        b2.store(true, Ordering::Relaxed);
+    });
+    Ok(Gpu { instance, adapter, device: Arc::new(device), queue: Arc::new(queue), broken })
 }
 
 #[cfg(test)]

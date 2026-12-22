@@ -153,3 +153,5 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
   Kabul: derece arttıkça ekran koyulaşır (ölçüm ort. maks-kanal 12,4 → 7,6 → 3,3; kapalı 20,5). Varsayılan 0.
 - [x] T7.4 Karadelik ışın izleme (Schwarzschild), balık türü/yoğunluk/x1.3, yosun x1.5 ve yeme, imza her monitörde (D24-D25), kum sabit yükseklik
   Dosyalar: shaders/blackhole.wgsl, shaders/aquarium.wgsl, src/sim/, src/win/ | Kabul: build+clippy+test temiz; bench karadelik ort 20.5 ms. Görsel kontrol kullanıcıda.
+- [x] T7.9 Monitör tak/çıkar, pencere değişimi, Explorer ve GPU kurtarma (D31)
+  Dosyalar: src/win/placement.rs, src/win/, src/render/, src/sim/aquarium.rs

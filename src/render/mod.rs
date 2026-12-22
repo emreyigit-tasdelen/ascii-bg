@@ -84,17 +84,29 @@ const SIGNATURE: &str = "github.com/emreyigit-tasdelen";
 
 struct WinRender {
     ws: surface::WindowSurface,
+    p: Passes,
+    size: (u32, u32),
+}
+
+/// Yüzeyden bağımsız çizim geçişleri: sahne/efekt/ölçek değişince yalnız bunlar yenilenir (yüzey kalır, kararma olmaz).
+struct Passes {
     scene: scene_pass::ScenePass,
     ascii: ascii_pass::AsciiPass,
     post: post::Post,
-    size: (u32, u32),
     grid: (u32, u32),
     scale: f32,
+    epoch: u32,
 }
+
+/// Art arda bu kadar başarısız karede cihaz bozuk sayılır.
+const MAX_FAILS: u32 = 90;
 
 pub struct Renderer {
     gpu: device::Gpu,
     wins: HashMap<isize, WinRender>,
+    /// Geçişlerin sürümü: artınca pencereler geçişlerini yeniler.
+    epoch: u32,
+    fails: u32,
     start: Instant,
     seed: f32,
     cell_base: (u32, u32),
@@ -116,6 +128,8 @@ pub struct Renderer {
 #[derive(Clone, Copy)]
 pub struct WinDesc {
     pub hwnd: isize,
+    /// Tam ekran/maksimize pencere altında: kaynaklar korunur, çizilmez.
+    pub paused: bool,
     pub w: u32,
     pub h: u32,
     pub scale: f32,
@@ -140,6 +154,8 @@ impl Renderer {
         Ok(Self {
             gpu,
             wins: HashMap::new(),
+            epoch: 0,
+            fails: 0,
             start: Instant::now(),
             seed: (seed % 1000) as f32 * 0.137,
             cell_base,
@@ -157,7 +173,7 @@ impl Renderer {
     /// Sahne türü değişirse pencere kaynakları yeniden kurulur; parametreler her karede güncellenir.
     pub fn set_scene(&mut self, kind: u32, params: [[f32; 4]; 2], others_on: bool, events: [f32; 2]) {
         if self.scene.0 != kind {
-            self.wins.clear();
+            self.epoch += 1;
         }
         self.scene = (kind, params, others_on, events);
     }
@@ -166,21 +182,35 @@ impl Renderer {
     pub fn set_fx(&mut self, fx: (bool, bool)) {
         if self.fx != fx {
             self.fx = fx;
-            self.wins.clear();
+            self.epoch += 1;
         }
+    }
+
+    /// Pencere yok edilmeden önce yüzeyini bırakır.
+    pub fn forget(&mut self, hwnd: isize) {
+        self.wins.remove(&hwnd);
+    }
+
+    /// GPU kullanılamaz durumda mı? (çağıran renderer'ı yeniden kurar)
+    pub fn broken(&self) -> bool {
+        self.fails >= MAX_FAILS || self.gpu.broken.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     fn build_win(&self, d: &WinDesc) -> Result<WinRender, String> {
         let (surf, keep) = surface::create_surface(&self.gpu.instance, HWND(d.hwnd as *mut _))?;
         let ws = surface::configure(surf, keep, &self.gpu, d.w, d.h);
+        let p = self.build_passes(d, ws.config.format);
+        Ok(WinRender { ws, p, size: (d.w, d.h) })
+    }
+
+    fn build_passes(&self, d: &WinDesc, fmt: wgpu::TextureFormat) -> Passes {
         let cell = cell_px(self.cell_base.0, self.cell_base.1, d.scale);
         let grid = grid_for(d.w, d.h, cell);
         let atlas = atlas::build(&self.gpu.device, &self.gpu.queue, cell.0, cell.1);
         let scene = scene_pass::ScenePass::new(&self.gpu.device, grid, (d.w, d.h), cell, self.scene.0);
-        let fmt = ws.config.format;
         let post = post::Post::new(&self.gpu.device, fmt, (d.w, d.h), self.fx.0, self.fx.1, 2.0 * d.scale);
         let ascii = ascii_pass::AsciiPass::new(&self.gpu.device, fmt, &scene.view, &atlas, (d.w, d.h), cell, grid);
-        Ok(WinRender { ws, scene, ascii, post, size: (d.w, d.h), grid, scale: d.scale })
+        Passes { scene, ascii, post, grid, scale: d.scale, epoch: self.epoch }
     }
 
     /// Verilen pencere setini çizer; artık olmayanları (yüzeyleriyle) bırakır.
@@ -202,8 +232,8 @@ impl Renderer {
         }
         // Karadelik ana monitörün merkezinde; diğer monitörlerde etkileri sürer (dünya px farkı).
         let mc = descs.iter().find(|d| d.main).or(descs.first()).map_or((0.0, 0.0), |d| (d.origin.0 as f32 + d.w as f32 * 0.5, d.origin.1 as f32 + d.h as f32 * 0.5));
-        for d in descs {
-            let stale = self.wins.get(&d.hwnd).is_none_or(|w| w.size != (d.w, d.h) || w.scale != d.scale);
+        for d in descs.iter().filter(|d| !d.paused) {
+            let stale = self.wins.get(&d.hwnd).is_none_or(|w| w.size != (d.w, d.h));
             if stale {
                 self.wins.remove(&d.hwnd);
                 match self.build_win(d) {
@@ -211,19 +241,32 @@ impl Renderer {
                         self.wins.insert(d.hwnd, w);
                     }
                     Err(e) => {
-                        eprintln!("render: {e}");
+                        self.fails += 1;
+                        if self.fails == 1 {
+                            eprintln!("render: {e}");
+                        }
                         continue;
                     }
                 }
             }
+            let old = self.wins.get(&d.hwnd).filter(|w| w.p.scale != d.scale || w.p.epoch != self.epoch).map(|w| w.ws.config.format);
+            let fresh = old.map(|fmt| self.build_passes(d, fmt));
             let Some(w) = self.wins.get_mut(&d.hwnd) else { continue };
+            if let Some(p) = fresh {
+                w.p = p;
+            }
             let frame = match w.ws.surface.get_current_texture() {
                 wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+                // Geçici (örtülü/zaman aşımı): kareyi atla, yüzeyi koru.
+                wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => continue,
                 _ => {
+                    self.fails += 1;
                     self.wins.remove(&d.hwnd); // sonraki karede yeniden kurulur
                     continue;
                 }
             };
+            self.fails = 0;
+            let w = &mut w.p;
             let mut enc = self.gpu.device.create_command_encoder(&Default::default());
             // Çalışma alanının sağ altı (görev çubuğunun üstü): pay gerçek px'ten hücreye çevrilir.
             let g = w.grid;

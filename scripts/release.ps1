@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 cargo build --release
 if ($LASTEXITCODE -ne 0) { throw "build basarisiz" }
-$target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }
+$target = (cargo metadata --format-version 1 --no-deps | ConvertFrom-Json).target_directory
 $exe = Join-Path $target "release/ascii-bg.exe"
 if (-not (Test-Path $exe)) { throw "exe yok: $exe" }
 $name = "ascii-bg-$Version-win64"

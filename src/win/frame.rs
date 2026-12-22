@@ -5,11 +5,48 @@ use crate::config::Config;
 use crate::render::{Renderer, WinDesc};
 use crate::win::layout::Rect;
 use crate::sim::blackhole::Genome;
-use crate::win::{power, tray};
+use crate::win::{placement, power, tray};
 use std::sync::atomic::Ordering;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::*;
+
+/// Çizim sağlığı: pencere bekçisi ve GPU hatasından sonra artan aralıklı yeniden deneme.
+pub(super) struct Watch {
+    checked: Option<Instant>,
+    /// Art arda kaç yoklamada pencere yerinde değildi (yoklama aralığı 1→32 sn uzar).
+    misplaced: u32,
+    retry_at: Option<Instant>,
+    fails: u32,
+    /// Hiç başarıyla çizildi mi? (çizilmediyse deneme sayısı sınırlıdır)
+    drew: bool,
+}
+
+impl Watch {
+    pub(super) const fn new() -> Self {
+        Self { checked: None, misplaced: 0, retry_at: None, fails: 0, drew: false }
+    }
+
+    /// Hata: sonraki deneme 1, 2, 4 ... 30 sn sonra. `false`: hiç çalışmadı, vazgeç.
+    fn failed(&mut self, now: Instant) -> bool {
+        self.fails += 1;
+        self.retry_at = Some(now + Duration::from_secs((1u64 << (self.fails - 1).min(5)).min(30)));
+        self.drew || self.fails < 8
+    }
+
+    fn waiting(&self, now: Instant) -> bool {
+        self.retry_at.is_some_and(|t| now < t)
+    }
+
+    fn ok(&mut self, now: Instant) {
+        self.drew = true;
+        // Hemen sıfırlama: bir kare çizip yeniden düşen sürücüde bekleme büyümeye devam etsin.
+        if self.retry_at.is_some_and(|t| now > t + Duration::from_secs(30)) {
+            self.fails = 0;
+            self.retry_at = None;
+        }
+    }
+}
 
 /// Karadelik/ana sahne penceresi: `placement` primary → (0,0)'daki monitör, center → dünya merkezi.
 fn main_window(st: &State) -> Option<isize> {
@@ -43,8 +80,9 @@ fn frame_interval(cfg: &Config, tier: u8) -> u32 {
 }
 
 /// Olay sonrası: çizim zamanlayıcısını gerektiği gibi kur/durdur (duraklatılmışken olay bekler).
+/// Kilit alınamıyorsa (iç içe ileti) atlanır: kilidi tutan iş bitince `reeval` ya da kare yeniden çalışır.
 pub(super) fn reeval() {
-    let Ok(mut st) = STATE.lock() else { return };
+    let Ok(mut st) = STATE.try_lock() else { return };
     if st.ctl == 0 {
         return;
     }
@@ -66,11 +104,27 @@ pub(super) fn reeval() {
             st.timer_on = false;
         }
     }
+    power::watch_foreground(!run && !global);
 }
 
 pub(super) fn render_frame() {
-    let Ok(mut st) = STATE.lock() else { return };
+    let Ok(mut st) = STATE.try_lock() else { return };
     if st.wins.is_empty() {
+        return;
+    }
+    let ctl = HWND(st.ctl as *mut _);
+    let now = Instant::now();
+    if st.watch.checked.is_none_or(|t| now - t > Duration::from_secs(1 << st.watch.misplaced.min(5))) {
+        st.watch.checked = Some(now);
+        if placement::healthy(&st) {
+            st.watch.misplaced = 0;
+        } else {
+            st.watch.misplaced += 1;
+            println!("bekci: pencere yerinde degil, uzlastiriliyor");
+            placement::schedule(ctl);
+        }
+    }
+    if st.watch.waiting(now) {
         return;
     }
     if st.renderer.is_none() {
@@ -80,9 +134,11 @@ pub(super) fn render_frame() {
             Ok(r) => st.renderer = Some(r),
             Err(e) => {
                 eprintln!("renderer: {e}");
-                // Kalıcı hata: tekrar denemeyi bırak, temiz çık.
-                // SAFETY: yalnız çıkış isteği.
-                unsafe { PostQuitMessage(1) };
+                // Monitör/GPU geçişinde geçici olabilir: yeniden dene; hiç çalışmadıysa sonunda çık.
+                if !st.watch.failed(now) {
+                    // SAFETY: yalnız çıkış isteği.
+                    unsafe { PostQuitMessage(1) };
+                }
                 return;
             }
         }
@@ -106,17 +162,19 @@ pub(super) fn render_frame() {
         // Hepsi duraklı: zamanlayıcıyı durdur, olay (WM_REEVAL) bekle.
         // SAFETY: ctl bu modülde yaratıldı.
         unsafe {
-            let _ = KillTimer(Some(HWND(st.ctl as *mut _)), RENDER_TIMER);
+            let _ = KillTimer(Some(ctl), RENDER_TIMER);
         }
         st.timer_on = false;
+        power::watch_foreground(!global);
         return;
     }
     let main_hwnd = main_window(st);
     let mut descs = std::mem::take(&mut st.descs);
     descs.clear();
-    descs.extend(st.wins.iter().zip(per.iter()).filter(|(_, p)| !**p).map(|(w, _)| {
+    // Duraklı pencereler de listede kalır: kaynakları ve son kareleri korunur, yalnız çizilmezler.
+    descs.extend(st.wins.iter().zip(per.iter()).map(|(w, p)| {
         let (scale, inset) = crate::win::monitors::live_metrics(HWND(w.hwnd as *mut _)); // anlık DPI + görev çubuğu
-        WinDesc { hwnd: w.hwnd, w: w.px.0, h: w.px.1, scale, inset, sig: true, main: Some(w.hwnd) == main_hwnd, origin: (w.rect.0, w.rect.1) }
+        WinDesc { hwnd: w.hwnd, paused: *p, w: w.px.0, h: w.px.1, scale, inset, sig: true, main: Some(w.hwnd) == main_hwnd, origin: (w.rect.0, w.rect.1) }
     }));
     let hud_name = tray::SCENES.iter().copied().find(|n| *n == st.cfg.scene).unwrap_or("");
     let hud_on = st.cfg.hud;
@@ -141,6 +199,16 @@ pub(super) fn render_frame() {
         r.set_scene(kind, params, others_on, events);
         r.fish.1 = st.sim.as_ref().map_or(0, |s| s.scene.pack(&mut r.fish.0));
         r.render(&descs);
+        if r.broken() {
+            eprintln!("gpu: cihaz kullanilamiyor, yeniden kurulacak");
+            st.renderer = None;
+            if !st.watch.failed(now) {
+                // SAFETY: yalnız çıkış isteği.
+                unsafe { PostQuitMessage(1) };
+            }
+        } else {
+            st.watch.ok(now);
+        }
     }
     st.descs = descs;
     let ms = t0.elapsed().as_secs_f32() * 1000.0;
@@ -163,5 +231,27 @@ pub(super) fn render_frame() {
             SetTimer(Some(HWND(st.ctl as *mut _)), RENDER_TIMER, ms, None);
         }
         println!("kalite kademesi: {tier}");
+    }
+}
+
+#[cfg(test)]
+mod watch_tests {
+    use super::*;
+
+    #[test]
+    fn retry_backs_off_and_gives_up_only_if_never_drew() {
+        let t = Instant::now();
+        let mut w = Watch::new();
+        assert!(w.failed(t));
+        assert!(w.waiting(t) && !w.waiting(t + Duration::from_secs(1)));
+        assert!(w.failed(t));
+        assert!(w.waiting(t + Duration::from_secs(1)), "ikinci bekleme daha uzun");
+        assert!((0..6).any(|_| !w.failed(t)), "hiç çizmediyse vazgeçer");
+        let mut w = Watch::new();
+        w.ok(t);
+        assert!((0..50).all(|_| w.failed(t)), "bir kez çizdiyse vazgeçmez");
+        assert!(!w.waiting(t + Duration::from_secs(30)));
+        w.ok(t + Duration::from_secs(61));
+        assert_eq!(w.fails, 0);
     }
 }

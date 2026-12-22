@@ -20,6 +20,8 @@ pub struct AquariumScene {
     eating: bool,
     species: Option<u8>,
     density: f32,
+    /// Canlıların doğduğu düzen; monitör eklenip çıkarılınca yeniden doğarlar.
+    rects: Vec<crate::world::Rect>,
     t: f32,
     /// Kuyruk vuruş fazı (rad), balık başına; hıza bağlı frekansla birikir.
     phase: [f32; MAX_FISH],
@@ -27,7 +29,7 @@ pub struct AquariumScene {
 
 impl AquariumScene {
     pub fn new(seed: u64) -> Self {
-        Self { seed, fishes: None, algae: None, species: None, density: 1.0, eating: true, t: 0.0, phase: [0.0; MAX_FISH] }
+        Self { seed, fishes: None, algae: None, species: None, density: 1.0, rects: Vec::new(), eating: true, t: 0.0, phase: [0.0; MAX_FISH] }
     }
 }
 
@@ -44,6 +46,11 @@ impl Scene for AquariumScene {
     }
 
     fn step(&mut self, dt: f32, world: &World) {
+        if self.rects != world.rects {
+            self.rects.clone_from(&world.rects);
+            self.fishes = None;
+            self.algae = None; // kökler eski monitör tabanındaydı
+        }
         if self.fishes.is_none() {
             let Some(b) = world.bounds() else { return };
             let n = (((6 + world.rects.len() * 4) as f32 * self.density).round() as usize).clamp(1, MAX_FISH);
@@ -116,5 +123,21 @@ mod tests {
         assert!(n >> 8 > 0, "yosun paketlendi");
         assert!(buf[29] >= 208.0 && buf[29] <= 546.0, "uzunluk meta'da");
         assert!(buf[0] >= 0.0 && buf[0] <= 1920.0);
+    }
+
+    #[test]
+    fn respawns_when_monitors_change() {
+        let one = World { rects: vec![(0, 0, 1920, 1080)] };
+        let two = World { rects: vec![(-1920, 0, 1920, 1080), (0, 0, 1920, 1080)] };
+        let mut s = AquariumScene::new(1);
+        let mut buf = vec![0.0; PACK_LEN];
+        s.step(1.0 / 30.0, &one);
+        let a = s.pack(&mut buf);
+        s.step(1.0 / 30.0, &two);
+        let b = s.pack(&mut buf);
+        assert!((b & 255) > (a & 255) && (b >> 8) > (a >> 8), "yeni monitör dolmalı");
+        assert!(buf[FISH_LEN..].iter().any(|v| *v < -50.0), "sol monitörde yosun kökü olmalı");
+        s.step(1.0 / 30.0, &one);
+        assert_eq!(s.pack(&mut buf) & 255, a & 255);
     }
 }

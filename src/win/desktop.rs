@@ -39,7 +39,7 @@ pub fn choose_mode(defview_under_progman: bool, defview_under_toplevel_workerw: 
     }
 }
 
-fn class_name(h: HWND) -> String {
+pub(super) fn class_name(h: HWND) -> String {
     let mut buf = [0u16; 128];
     // SAFETY: buf yerel ve yeterli boyutta.
     let n = unsafe { GetClassNameW(h, &mut buf) } as usize;
