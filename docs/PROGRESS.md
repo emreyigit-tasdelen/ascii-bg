@@ -48,3 +48,4 @@ F7 T7.1 (kenar glifi) ve T7.3 (OLED) bitti; kalan: kullanıcı görsel kontrolü
 - T7.4: karadelik hücre başına Schwarzschild ışın izleme (gölge çapı ~genişliğin 1/3'ü, Doppler, lensli disk); balık x1.3 + config fish_species/fish_density + tepsi; yosun x1.5, ısırık 2 segment; imza kapatılamaz, her monitörde, çalışma alanına göre (anlık DPI); kum alttan 13 hücre. bench ort 20.5 ms (karadelik)
 - 2026-12-05: crt-static (tek exe, D28); karadelik sabit kamera + tum monitorlerde etki (D27); GitHub CI yasak, push yalniz onayla (D29)
 - 2026-12-22 T7.9: monitör/pencere değişimi düzeltmesi (D31). Masaüstünde zorlama testi: kaydırılan, yok edilen pencere ve 100 art arda ekran iletisi sonrası konumlar doğru; 46 test. Gerçek kablo tak/çıkar kullanıcı kontrolünde. release.ps1 hedef klasörü cargo metadata'dan okur
+- 2026-12-27 T7.10: fener sahnesinde yıldızlar sabitti; iki katmanlı kayma + titreme (lanterns.wgsl). Hareketin görünümü kullanıcı kontrolünde

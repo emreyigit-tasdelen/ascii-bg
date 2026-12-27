@@ -155,3 +155,4 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
   Dosyalar: shaders/blackhole.wgsl, shaders/aquarium.wgsl, src/sim/, src/win/ | Kabul: build+clippy+test temiz; bench karadelik ort 20.5 ms. Görsel kontrol kullanıcıda.
 - [x] T7.9 Monitör tak/çıkar, pencere değişimi, Explorer ve GPU kurtarma (D31)
   Dosyalar: src/win/placement.rs, src/win/, src/render/, src/sim/aquarium.rs
+- [x] T7.10 Fener sahnesi yıldızları kayar ve titrer (shaders/lanterns.wgsl)

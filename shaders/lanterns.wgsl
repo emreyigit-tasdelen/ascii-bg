@@ -24,13 +24,22 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let wp = fb.hdr.xy + pos.xy * s.e.zw;
     let n = u32(fb.hdr.z);
     let vy = pos.y / s.a.y;
-    // Gece gökyüzü: üst koyu mavi, alt hafif sıcak ufuk; seyrek sönük yıldız.
+    // Gece gökyüzü: üst koyu mavi, alt hafif sıcak ufuk; seyrek sönük yıldızlar.
     var b = 0.03 + 0.05 * vy;
     var col = mix(vec3<f32>(0.08, 0.1, 0.3), vec3<f32>(0.35, 0.18, 0.2), vy);
-    let sc = floor(wp / s.e.zw / 9.0);
-    if (hash21(sc + s.a.w) > 0.93 && all(floor(wp / s.e.zw) == sc * 9.0 + floor(vec2<f32>(hash21(sc + 1.0), hash21(sc + 2.0)) * 9.0))) {
-        b = 0.35;
-        col = vec3<f32>(0.9, 0.9, 1.0);
+    // Yıldızlar: iki paralaks katmanı dünya koordinatında yavaşça kayar (yakın hızlı) ve titrer.
+    let wc = wp / s.e.zw;
+    for (var L = 0u; L < 2u; L = L + 1u) {
+        let fl = f32(L);
+        let q = wc + vec2<f32>(1.2, 0.14) * (1.0 - 0.5 * fl) * s.a.z;
+        let g = floor(q / 9.0);
+        let h = hash21(g + s.a.w + fl * 31.0);
+        let sp = floor(vec2<f32>(hash21(g + 1.0 + fl * 17.0), hash21(g + 2.0 + fl * 17.0)) * 9.0);
+        if (h > 0.955 && all(floor(q) == g * 9.0 + sp)) {
+            let tw = 0.7 + 0.3 * sin(s.a.z * (1.0 + 2.5 * hash21(g + 9.0)) + h * 900.0);
+            b = max(b, (0.42 - 0.12 * fl) * tw);
+            col = vec3<f32>(0.9, 0.9, 1.0);
+        }
     }
     let hy_c = s.a.y * 0.84;                     // ufuk (hücre satırı)
     let hyw = fb.hdr.y + hy_c * s.e.w;           // ufuk (dünya px)
