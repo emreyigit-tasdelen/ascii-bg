@@ -50,3 +50,4 @@ F7 T7.1 (kenar glifi) ve T7.3 (OLED) bitti; kalan: kullanıcı görsel kontrolü
 - 2026-12-22 T7.9: monitör/pencere değişimi düzeltmesi (D31). Masaüstünde zorlama testi: kaydırılan, yok edilen pencere ve 100 art arda ekran iletisi sonrası konumlar doğru; 46 test. Gerçek kablo tak/çıkar kullanıcı kontrolünde. release.ps1 hedef klasörü cargo metadata'dan okur
 - 2026-12-27 T7.10: fener sahnesinde yıldızlar sabitti; iki katmanlı kayma + titreme (lanterns.wgsl). Hareketin görünümü kullanıcı kontrolünde
 - 2026-12-28: README yenilendi (ekran görüntüleri docs/images/, özellikler, kullanım)
+- 2026-12-28 T7.11: v1.1 paketi (Cargo 1.1.0). release.ps1 exe'deki kişisel yolları temizler; yol ya da VCRUNTIME140 kalırsa paketi durdurur. Yayın kullanıcı onayında

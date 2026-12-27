@@ -156,3 +156,4 @@ Görsel doğrulama kullanıcıdadır; model "görsel kontrol" maddesini listeler
 - [x] T7.9 Monitör tak/çıkar, pencere değişimi, Explorer ve GPU kurtarma (D31)
   Dosyalar: src/win/placement.rs, src/win/, src/render/, src/sim/aquarium.rs
 - [x] T7.10 Fener sahnesi yıldızları kayar ve titrer (shaders/lanterns.wgsl)
+- [x] T7.11 v1.1 paketi: kişisel yol temizliği ve paket kontrolü (scripts/release.ps1)

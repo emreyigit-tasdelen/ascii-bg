@@ -29,15 +29,13 @@ Nothing is pre-rendered: every entity gets a random genome at spawn, so no two s
 
 ## Usage
 
-1. Build the exe (see below) and run it.
+1. Download the zip from the [latest release](https://github.com/emreyigit-tasdelen/ascii-bg/releases/latest), extract it and run `ascii-bg.exe` (or build it yourself, see below).
 2. Control it from the tray icon: scene, colors, fish, OLED level, HUD, start with Windows, quit. The menu is in Turkish.
 
 On the very first run it turns on "start with Windows"; you can turn that off in the tray menu.
 
 - Config: `%APPDATA%\ascii-bg\config.toml`.
 - Flags: `--scene aquarium|blackhole|stars|lanterns`, `--seed N`, `--autostart on|off`, `--bench N`, `--fake-monitors "<WxH+X+Y>,..."`.
-
-The [v1.0 release](https://github.com/emreyigit-tasdelen/ascii-bg/releases/tag/v1.0) is older than the current source: it lacks the latest fixes and may need the Microsoft Visual C++ runtime.
 
 ## Build
 
